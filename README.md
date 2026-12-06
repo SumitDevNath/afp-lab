@@ -24,3 +24,32 @@ Laboratory Module of the National Disease Surveillance System
 - Git Bash
 - Node.js
 - npm
+
+## Expected initial JSON
+
+{
+"specimens": {
+"specimen1": {
+"dateReceived": "",
+"cold": null,
+"moist": null,
+"sufficientQuantity": null,
+"leakage": null,
+"result": ""
+},
+"specimen2": {
+"dateReceived": "",
+"cold": null,
+"moist": null,
+"sufficientQuantity": null,
+"leakage": null,
+"result": ""
+}
+},
+"receivedBy": {
+"name": "",
+"designation": "",
+"signature": "",
+"date": ""
+}
+}
