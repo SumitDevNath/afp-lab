@@ -1,7 +1,7 @@
 import { useId } from "react";
 import type { ReactNode } from "react";
-
-import { Box, Divider, Paper, Stack, Typography } from "@mui/material";
+import { Box, Paper, Stack, Typography } from "@mui/material";
+import { AFP_LAB_COLORS, AFP_LAB_FONT_FAMILY } from "../constants/afpLabStyles";
 
 export interface SectionCardProps {
   title: string;
@@ -21,7 +21,6 @@ export default function SectionCard({
   showDivider = true,
 }: SectionCardProps) {
   const titleId = useId();
-
   return (
     <Paper
       component="section"
@@ -29,95 +28,91 @@ export default function SectionCard({
       aria-labelledby={titleId}
       sx={{
         minWidth: 0,
-
-        p: {
-          xs: 2,
-          sm: 2.5,
-          md: 3,
-        },
-
-        borderColor: "divider",
-        borderRadius: 2,
+        overflow: "hidden",
+        borderRadius: "12px",
+        borderColor: AFP_LAB_COLORS.cardBorder,
+        bgcolor: "#ffffff",
+        boxShadow: "0 1px 2px rgba(15,23,42,0.03)",
+        fontFamily: AFP_LAB_FONT_FAMILY,
       }}
     >
-      <Stack spacing={2}>
-        <Stack
-          direction={{
-            xs: "column",
-            sm: "row",
-          }}
-          spacing={1.5}
-          sx={{
-            alignItems: {
-              xs: "stretch",
-              sm: "center",
-            },
-
-            justifyContent: "space-between",
-          }}
-        >
-          <Stack
-            direction="row"
-            spacing={1.5}
+      <Stack
+        direction={{ xs: "column", sm: "row" }}
+        spacing={1}
+        sx={{
+          px: "20px",
+          py: "12px",
+          "@media (min-width: 640px)": { px: "28px" },
+          borderBottom: showDivider ? "1px solid" : "none",
+          borderColor: AFP_LAB_COLORS.headerBorder,
+          alignItems: { xs: "flex-start", sm: "center" },
+          justifyContent: "space-between",
+        }}
+      >
+        <Box sx={{ minWidth: 0 }}>
+          <Typography
+            id={titleId}
+            component="h2"
             sx={{
-              alignItems: "center",
-              minWidth: 0,
+              m: 0,
+              fontSize: "18px",
+              fontWeight: 700,
+              color: AFP_LAB_COLORS.navy,
+              overflowWrap: "anywhere",
             }}
           >
             {icon && (
               <Box
+                component="span"
                 aria-hidden="true"
                 sx={{
-                  width: 40,
-                  height: 40,
-                  flexShrink: 0,
-
-                  display: "flex",
+                  display: "inline-flex",
                   alignItems: "center",
-                  justifyContent: "center",
-
-                  bgcolor: "action.selected",
-                  color: "primary.main",
-                  borderRadius: 1.5,
+                  verticalAlign: "middle",
+                  mr: "8px",
+                  lineHeight: 1,
+                  color: AFP_LAB_COLORS.icon,
+                  "& .MuiSvgIcon-root": { fontSize: "20px" },
                 }}
               >
                 {icon}
               </Box>
             )}
-
-            <Box sx={{ minWidth: 0 }}>
-              <Typography
-                id={titleId}
-                variant="h6"
-                component="h2"
-                sx={{
-                  overflowWrap: "anywhere",
-                }}
-              >
-                {title}
-              </Typography>
-
-              {subtitle && (
-                <Typography
-                  variant="body2"
-                  sx={{
-                    color: "text.secondary",
-                    mt: 0.25,
-                  }}
-                >
-                  {subtitle}
-                </Typography>
-              )}
-            </Box>
-          </Stack>
-
-          {actions && <Box sx={{ flexShrink: 0 }}>{actions}</Box>}
-        </Stack>
-
-        {showDivider && <Divider />}
-
-        <Box sx={{ minWidth: 0 }}>{children}</Box>
+            {title}
+          </Typography>
+          {subtitle && (
+            <Typography
+              variant="body2"
+              sx={{ mt: 0.25, color: "#64748b", fontSize: "0.78rem" }}
+            >
+              {subtitle}
+            </Typography>
+          )}
+        </Box>
+        {actions && <Box sx={{ flexShrink: 0 }}>{actions}</Box>}
       </Stack>
+      <Box
+        sx={{
+          minWidth: 0,
+          px: "20px",
+          py: "20px",
+          "@media (min-width: 640px)": { px: "28px" },
+          "& .MuiTableCell-root": {
+            fontSize: "0.78rem",
+            borderColor: AFP_LAB_COLORS.headerBorder,
+          },
+          "& .MuiTableCell-head": {
+            color: AFP_LAB_COLORS.navy,
+            fontWeight: 700,
+          },
+          "& .MuiTableContainer-root": {
+            borderColor: AFP_LAB_COLORS.cardBorder,
+            borderRadius: "8px",
+          },
+        }}
+      >
+        {children}
+      </Box>
     </Paper>
   );
 }

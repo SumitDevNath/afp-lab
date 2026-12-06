@@ -1,9 +1,14 @@
-import { TextField } from "@mui/material";
+import { Box, TextField, Typography } from "@mui/material";
+import {
+  AFP_LAB_FIELD_LABEL_SX,
+  AFP_LAB_INPUT_SX,
+} from "../constants/afpLabStyles";
 
 export interface TextInputFieldProps {
   id: string;
   label: string;
   value: string;
+  onChange: (value: string) => void;
   required?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
@@ -12,7 +17,6 @@ export interface TextInputFieldProps {
   placeholder?: string | undefined;
   multiline?: boolean;
   minRows?: number;
-  onChange: (value: string) => void;
 }
 
 export default function TextInputField({
@@ -30,41 +34,42 @@ export default function TextInputField({
   minRows = 2,
 }: TextInputFieldProps) {
   return (
-    <TextField
-      id={id}
-      label={label}
-      value={value}
-      required={required}
-      disabled={disabled}
-      error={Boolean(error)}
-      helperText={error || helperText}
-      placeholder={placeholder}
-      multiline={multiline}
-      {...(multiline ? { minRows } : {})}
-      fullWidth
-      size="small"
-      autoComplete="off"
-      onChange={(event) => {
-        if (disabled || readOnly) {
-          return;
-        }
-
-        onChange(event.target.value);
-      }}
-      slotProps={{
-        input: {
-          readOnly,
-        },
-
-        inputLabel: {
-          shrink: true,
-        },
-      }}
-      sx={{
-        "& .MuiFormLabel-asterisk": {
-          color: "error.main",
-        },
-      }}
-    />
+    <Box sx={{ minWidth: 0, width: "100%" }}>
+      <Typography component="label" htmlFor={id} sx={AFP_LAB_FIELD_LABEL_SX}>
+        {label}
+        {required && (
+          <Box
+            component="span"
+            aria-hidden="true"
+            sx={{ ml: "2px", color: "error.main" }}
+          >
+            *
+          </Box>
+        )}
+      </Typography>
+      <TextField
+        id={id}
+        value={value}
+        required={required}
+        disabled={disabled}
+        error={Boolean(error)}
+        helperText={error || helperText}
+        placeholder={placeholder}
+        multiline={multiline}
+        {...(multiline ? { minRows } : {})}
+        fullWidth
+        size="small"
+        variant="outlined"
+        autoComplete="off"
+        onChange={(event) => {
+          if (!disabled && !readOnly) onChange(event.target.value);
+        }}
+        slotProps={{
+          input: { readOnly },
+          formHelperText: error ? { role: "alert" } : {},
+        }}
+        sx={AFP_LAB_INPUT_SX}
+      />
+    </Box>
   );
 }

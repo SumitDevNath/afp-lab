@@ -1,15 +1,13 @@
 import { Box, Chip, Stack, Typography } from "@mui/material";
-
 import type { AFPInheritedSpecimen } from "../types/afpLab.types";
-
 import { SPECIMEN_UNAVAILABLE_MESSAGE } from "../constants/afpLabConstants";
+import { AFP_LAB_COLORS } from "../constants/afpLabStyles";
 
 export interface SpecimenHeaderProps {
   label: string;
   specimen: AFPInheritedSpecimen;
   showSpecimenId?: boolean;
 }
-
 export default function SpecimenHeader({
   label,
   specimen,
@@ -18,9 +16,12 @@ export default function SpecimenHeader({
   return (
     <Box
       sx={{
-        p: 1.5,
-        bgcolor: "background.default",
-        borderRadius: 1,
+        px: "12px",
+        py: "8px",
+        bgcolor: "#f3f7fc",
+        border: "1px solid",
+        borderColor: AFP_LAB_COLORS.headerBorder,
+        borderRadius: "8px",
         minWidth: 0,
       }}
     >
@@ -34,26 +35,28 @@ export default function SpecimenHeader({
           flexWrap: "wrap",
         }}
       >
-        <Typography variant="subtitle1" component="h3">
+        <Typography
+          component="h3"
+          sx={{ fontSize: "16px", fontWeight: 700, color: AFP_LAB_COLORS.navy }}
+        >
           {label}
         </Typography>
-
         <Chip
           label={specimen.available ? "Record Available" : "Unavailable"}
           size="small"
-          color={specimen.available ? "primary" : "default"}
           variant="outlined"
+          color={specimen.available ? "primary" : "default"}
+          sx={{ height: 22, fontSize: "0.7rem" }}
         />
       </Stack>
-
       {specimen.available ? (
         showSpecimenId && (
           <Typography
-            variant="caption"
             component="div"
             sx={{
-              mt: 0.5,
-              color: "text.secondary",
+              mt: "4px",
+              fontSize: "0.72rem",
+              color: "#64748b",
               overflowWrap: "anywhere",
             }}
           >
@@ -62,12 +65,8 @@ export default function SpecimenHeader({
         )
       ) : (
         <Typography
-          variant="caption"
           component="div"
-          sx={{
-            mt: 0.5,
-            color: "text.secondary",
-          }}
+          sx={{ mt: "4px", fontSize: "0.72rem", color: "#64748b" }}
         >
           {SPECIMEN_UNAVAILABLE_MESSAGE}
         </Typography>

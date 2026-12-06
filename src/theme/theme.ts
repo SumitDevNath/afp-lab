@@ -1,124 +1,63 @@
 import { createTheme } from "@mui/material/styles";
+import {
+  AFP_LAB_COLORS,
+  AFP_LAB_FONT_FAMILY,
+} from "../components/afp-lab/constants/afpLabStyles";
 
 const theme = createTheme({
   palette: {
     mode: "light",
-
     primary: {
-      main: "#1565C0",
-      light: "#42A5F5",
-      dark: "#0D47A1",
-      contrastText: "#FFFFFF",
+      main: AFP_LAB_COLORS.navy,
+      light: "#245081",
+      dark: "#102b4d",
+      contrastText: "#ffffff",
     },
-
     secondary: {
-      main: "#00796B",
-      light: "#4DB6AC",
-      dark: "#004D40",
-      contrastText: "#FFFFFF",
+      main: "#00796b",
+      light: "#4db6ac",
+      dark: "#004d40",
+      contrastText: "#ffffff",
     },
-
-    background: {
-      default: "#F5F7FA",
-      paper: "#FFFFFF",
-    },
-
-    text: {
-      primary: "#1F2937",
-      secondary: "#64748B",
-    },
-
-    error: {
-      main: "#D32F2F",
-    },
-
-    success: {
-      main: "#2E7D32",
-    },
-
-    warning: {
-      main: "#ED6C02",
-    },
-
-    divider: "#E2E8F0",
+    background: { default: "#f8fafc", paper: "#ffffff" },
+    text: { primary: "#334155", secondary: "#64748b" },
+    divider: AFP_LAB_COLORS.headerBorder,
+    error: { main: AFP_LAB_COLORS.error },
+    success: { main: "#2e7d32" },
+    warning: { main: "#ed6c02" },
   },
-
   typography: {
-    fontFamily: '"Arial", "Helvetica", sans-serif',
-
-    h4: {
-      fontWeight: 700,
-      fontSize: "1.75rem",
-    },
-
-    h5: {
-      fontWeight: 600,
-      fontSize: "1.4rem",
-    },
-
-    h6: {
-      fontWeight: 600,
-      fontSize: "1.15rem",
-    },
-
+    fontFamily: AFP_LAB_FONT_FAMILY,
+    h4: { fontSize: "1.5rem", fontWeight: 700, color: AFP_LAB_COLORS.navy },
+    h5: { fontSize: "1.25rem", fontWeight: 700, color: AFP_LAB_COLORS.navy },
+    h6: { fontSize: "18px", fontWeight: 700, color: AFP_LAB_COLORS.navy },
     subtitle1: {
-      fontWeight: 600,
+      fontSize: "16px",
+      fontWeight: 700,
+      color: AFP_LAB_COLORS.navy,
     },
-
-    body1: {
-      fontSize: "0.95rem",
-    },
-
-    body2: {
-      fontSize: "0.875rem",
-    },
-
-    button: {
-      fontWeight: 600,
-      textTransform: "none",
-    },
+    body1: { fontSize: "0.875rem", lineHeight: 1.5 },
+    body2: { fontSize: "0.875rem", lineHeight: 1.5 },
+    caption: { fontSize: "0.75rem", lineHeight: 1.5 },
+    button: { fontSize: "0.85rem", fontWeight: 700, textTransform: "none" },
   },
-
-  shape: {
-    borderRadius: 8,
-  },
-
+  shape: { borderRadius: 8 },
   components: {
     MuiButton: {
-      defaultProps: {
-        disableElevation: true,
-      },
+      defaultProps: { disableElevation: true },
+      styleOverrides: { root: { borderRadius: 8 } },
     },
-
     MuiTextField: {
-      defaultProps: {
-        fullWidth: true,
-        size: "small",
-        variant: "outlined",
-      },
+      defaultProps: { fullWidth: true, size: "small", variant: "outlined" },
     },
-
-    MuiFormControl: {
-      defaultProps: {
-        fullWidth: true,
-        size: "small",
-      },
-    },
-
-    MuiPaper: {
-      defaultProps: {
-        elevation: 0,
-      },
-    },
-
+    MuiFormControl: { defaultProps: { fullWidth: true, size: "small" } },
+    MuiPaper: { defaultProps: { elevation: 0 } },
     MuiFormHelperText: {
       styleOverrides: {
-        root: {
-          marginLeft: 0,
-          marginRight: 0,
-        },
+        root: { marginLeft: 0, marginRight: 0, fontSize: "0.75rem" },
       },
     },
+    MuiChip: { styleOverrides: { root: { fontSize: "0.75rem" } } },
   },
 });
 

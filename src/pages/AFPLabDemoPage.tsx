@@ -1,36 +1,20 @@
 import { useEffect, useId, useRef, useState } from "react";
-
-import { Alert, Box, Chip, Container, Stack, Typography } from "@mui/material";
-
-import BiotechOutlinedIcon from "@mui/icons-material/BiotechOutlined";
-
+import { Alert, Box, Chip, Stack, Typography } from "@mui/material";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
-
 import {
-  // Sections
-  CaseIdentificationSection,
   StoolSpecimenSection,
   SpecimenConditionSection,
   SpecimenHandoverSection,
-
-  // Components
   FormActions,
   JsonPreview,
   ValidationSummary,
-
-  // Hooks
   useAFPLabForm,
-
-  // Constants
   AFP_LAB_TITLE,
   AFP_LAB_SUBTITLE,
   DEVELOPMENT_DISCLAIMER,
-
-  // Utilities
   prepareAFPLabPayload,
   scrollToFirstError,
 } from "../components/afp-lab";
-
 import type {
   AFPLabFieldPath,
   AFPLabFieldRequirements,
@@ -39,24 +23,17 @@ import type {
   AFPLabInheritedData,
   AFPLabPayload,
 } from "../components/afp-lab";
-
-// ============================================================
-// Prepared Submission Snapshot
-// ============================================================
+import {
+  AFP_LAB_COLORS,
+  AFP_LAB_PAGE_SX,
+} from "../components/afp-lab/constants/afpLabStyles";
 
 interface PreparedSubmission {
   payload: AFPLabPayload;
-
   formData: AFPLabFormData;
-
   inheritedData: AFPLabInheritedData;
-
   fieldRequirements: AFPLabFieldRequirements;
 }
-
-// ============================================================
-// AFP Laboratory Demo Page
-// ============================================================
 
 export default function AFPLabDemoPage() {
   const {
@@ -68,44 +45,16 @@ export default function AFPLabDemoPage() {
     setErrors,
     resetForm,
   } = useAFPLabForm();
-
-  // ----------------------------------------------------------
-  // Local UI State
-  // ----------------------------------------------------------
-
   const [formError, setFormError] = useState<string | null>(null);
-
   const [preparedSubmission, setPreparedSubmission] =
     useState<PreparedSubmission | null>(null);
-
   const [previewOpen, setPreviewOpen] = useState(false);
-
   const [scrollRequest, setScrollRequest] = useState<AFPLabFormErrors | null>(
     null,
   );
-
-  // ----------------------------------------------------------
-  // Refs and IDs
-  // ----------------------------------------------------------
-
   const previewId = useId();
-
   const summaryRef = useRef<HTMLDivElement>(null);
-
   const handledScrollRequest = useRef<AFPLabFormErrors | null>(null);
-
-  // ----------------------------------------------------------
-  // Current Validated Payload
-  // ----------------------------------------------------------
-  //
-  // A prepared payload remains available only when it belongs
-  // to the current editable data, inherited data and field
-  // requirements.
-  //
-  // Context API updates form data immutably, allowing reference
-  // comparison to detect changes.
-  //
-  // ----------------------------------------------------------
 
   const currentPayload =
     !readOnly &&
@@ -117,37 +66,20 @@ export default function AFPLabDemoPage() {
     formError === null
       ? preparedSubmission.payload
       : null;
-
   const submissionPrepared = currentPayload !== null;
-
   const hasValidationErrors =
     Object.keys(errors).length > 0 || formError !== null;
-
-  // ----------------------------------------------------------
-  // Scroll After React Renders Validation Errors
-  // ----------------------------------------------------------
 
   useEffect(() => {
     if (
       readOnly ||
       scrollRequest === null ||
       handledScrollRequest.current === scrollRequest
-    ) {
+    )
       return;
-    }
-
     handledScrollRequest.current = scrollRequest;
-
-    const focusedField = scrollToFirstError(scrollRequest);
-
-    // Form-level errors do not always have an associated
-    // editable field. Navigate to the summary instead.
-
-    if (focusedField === null) {
-      summaryRef.current?.focus({
-        preventScroll: true,
-      });
-
+    if (scrollToFirstError(scrollRequest) === null) {
+      summaryRef.current?.focus({ preventScroll: true });
       summaryRef.current?.scrollIntoView({
         behavior: "auto",
         block: "center",
@@ -156,209 +88,92 @@ export default function AFPLabDemoPage() {
     }
   }, [scrollRequest, readOnly]);
 
-  // ----------------------------------------------------------
-  // Submit Form
-  // ----------------------------------------------------------
-
   function handleSubmit(): void {
-    if (readOnly) {
-      return;
-    }
-
+    if (readOnly) return;
     setPreparedSubmission(null);
     setPreviewOpen(false);
-
     const result = prepareAFPLabPayload({
       formData,
       inheritedData,
       fieldRequirements,
       readOnly,
     });
-
-    // --------------------------------------------------------
-    // Validation Failed
-    // --------------------------------------------------------
-
     if (!result.ok) {
       setErrors(result.errors);
-
       setFormError(result.formError);
-
       setScrollRequest(result.errors);
-
       return;
     }
-
-    // --------------------------------------------------------
-    // Validation Successful
-    // --------------------------------------------------------
-
     setErrors({});
-
     setFormError(null);
-
     setScrollRequest(null);
-
     setPreparedSubmission({
       payload: result.payload,
-
       formData,
-
       inheritedData,
-
       fieldRequirements,
     });
-
-    // Open the JSON preview after successful preparation.
-
     setPreviewOpen(true);
-
-    // No API requests, persistent storage or console logging.
   }
 
-  // ----------------------------------------------------------
-  // Reset Form
-  // ----------------------------------------------------------
-
   function handleResetForm(): void {
-    if (readOnly) {
-      return;
-    }
-
+    if (readOnly) return;
     resetForm();
-
     setFormError(null);
-
     setPreparedSubmission(null);
-
     setPreviewOpen(false);
-
     setScrollRequest(null);
-
     handledScrollRequest.current = null;
   }
 
-  // ----------------------------------------------------------
-  // Toggle JSON Preview
-  // ----------------------------------------------------------
-
   function handleTogglePreview(): void {
-    if (readOnly || currentPayload === null) {
-      return;
-    }
-
-    setPreviewOpen((previousValue) => !previousValue);
+    if (!readOnly && currentPayload !== null)
+      setPreviewOpen((previous) => !previous);
   }
-
-  // ----------------------------------------------------------
-  // Navigate to an Individual Invalid Field
-  // ----------------------------------------------------------
 
   function handleErrorFieldClick(fieldPath: AFPLabFieldPath): void {
-    if (readOnly) {
-      return;
-    }
-
     const message = errors[fieldPath];
-
-    if (!message) {
-      return;
-    }
-
-    scrollToFirstError({
-      [fieldPath]: message,
-    });
+    if (!readOnly && message) scrollToFirstError({ [fieldPath]: message });
   }
 
-  // ----------------------------------------------------------
-  // Render
-  // ----------------------------------------------------------
-
   return (
-    <Container
-      component="main"
-      maxWidth="lg"
-      sx={{
-        py: {
-          xs: 2,
-          sm: 3,
-          md: 4,
-        },
-      }}
-    >
+    <Box component="main" sx={AFP_LAB_PAGE_SX}>
       <Box
         component="form"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-
           handleSubmit();
         }}
       >
-        <Stack spacing={3}>
-          {/* ===============================================
-              Page Header
-          =============================================== */}
-
+        <Stack spacing="16px">
           <Stack
-            direction={{
-              xs: "column",
-              sm: "row",
-            }}
-            spacing={2}
+            direction={{ xs: "column", sm: "row" }}
+            spacing={1}
             sx={{
-              alignItems: {
-                xs: "flex-start",
-                sm: "center",
-              },
-
+              alignItems: { xs: "flex-start", sm: "center" },
               justifyContent: "space-between",
+              mb: "8px",
             }}
           >
-            <Stack
-              direction="row"
-              spacing={1.5}
-              sx={{
-                alignItems: "center",
-              }}
-            >
-              <Box
+            <Box sx={{ minWidth: 0 }}>
+              <Typography
+                component="h1"
                 sx={{
-                  width: 52,
-                  height: 52,
-
-                  flexShrink: 0,
-
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-
-                  bgcolor: "primary.main",
-                  color: "primary.contrastText",
-
-                  borderRadius: 2,
+                  m: 0,
+                  color: AFP_LAB_COLORS.navy,
+                  fontSize: { xs: "1.25rem", sm: "1.5rem" },
+                  fontWeight: 700,
                 }}
               >
-                <BiotechOutlinedIcon fontSize="large" />
-              </Box>
-
-              <Box sx={{ minWidth: 0 }}>
-                <Typography variant="h4" component="h1">
-                  {AFP_LAB_TITLE}
-                </Typography>
-
-                <Typography
-                  variant="body2"
-                  sx={{
-                    color: "text.secondary",
-                    mt: 0.5,
-                  }}
-                >
-                  {AFP_LAB_SUBTITLE}
-                </Typography>
-              </Box>
-            </Stack>
-
+                {AFP_LAB_TITLE}
+              </Typography>
+              <Typography
+                sx={{ mt: 0.5, fontSize: "0.875rem", color: "#64748b" }}
+              >
+                {AFP_LAB_SUBTITLE}
+              </Typography>
+            </Box>
             {readOnly && (
               <Chip
                 icon={<LockOutlinedIcon />}
@@ -368,40 +183,18 @@ export default function AFPLabDemoPage() {
               />
             )}
           </Stack>
+          <Alert
+            severity="info"
+            variant="outlined"
+            sx={{ borderRadius: "8px", fontSize: "0.78rem" }}
+          >
+            {DEVELOPMENT_DISCLAIMER}
+          </Alert>
 
-          {/* ===============================================
-              Development Disclaimer
-          =============================================== */}
-
-          <Alert severity="info">{DEVELOPMENT_DISCLAIMER}</Alert>
-
-          {/* ===============================================
-              Section A: Case Identification
-          =============================================== */}
-
-          <CaseIdentificationSection />
-
-          {/* ===============================================
-              Section B: Stool Specimen Collection
-          =============================================== */}
-
+          {/* Case identification is owned by the host NDSS application. */}
           <StoolSpecimenSection />
-
-          {/* ===============================================
-              Section C: Condition of Specimens
-          =============================================== */}
-
           <SpecimenConditionSection />
-
-          {/* ===============================================
-              Section D: Specimen Handover Information
-          =============================================== */}
-
           <SpecimenHandoverSection />
-
-          {/* ===============================================
-              Validation Summary
-          =============================================== */}
 
           {!readOnly && hasValidationErrors && (
             <Box ref={summaryRef} tabIndex={-1}>
@@ -412,22 +205,12 @@ export default function AFPLabDemoPage() {
               />
             </Box>
           )}
-
-          {/* ===============================================
-              Successful Payload Preparation
-          =============================================== */}
-
           {!readOnly && submissionPrepared && (
-            <Alert severity="success" role="status">
+            <Alert severity="success" role="status" variant="outlined">
               Laboratory payload prepared successfully. All applicable fields
               have passed validation. No data has been submitted to a server.
             </Alert>
           )}
-
-          {/* ===============================================
-              Form Actions
-          =============================================== */}
-
           <FormActions
             readOnly={readOnly}
             canPreview={submissionPrepared}
@@ -436,11 +219,6 @@ export default function AFPLabDemoPage() {
             onReset={handleResetForm}
             onTogglePreview={handleTogglePreview}
           />
-
-          {/* ===============================================
-              JSON Payload Preview
-          =============================================== */}
-
           {!readOnly && (
             <JsonPreview
               id={previewId}
@@ -450,6 +228,6 @@ export default function AFPLabDemoPage() {
           )}
         </Stack>
       </Box>
-    </Container>
+    </Box>
   );
 }

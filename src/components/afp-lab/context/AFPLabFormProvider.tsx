@@ -13,6 +13,11 @@ import {
 
 import { AFP_LAB_FIELD_REQUIREMENTS } from "../constants/fieldRequirements";
 
+import {
+  isSpecimenApplicable,
+  isHandoverApplicable,
+} from "../utils/fieldApplicability";
+
 import type {
   AFPLabFieldPath,
   AFPLabFieldRequirements,
@@ -41,10 +46,6 @@ export interface AFPLabFormProviderProps {
 
   fieldRequirements?: AFPLabFieldRequirements;
 }
-
-// ============================================================
-// Internal Form State
-// ============================================================
 
 interface AFPLabState {
   formData: AFPLabFormData;
@@ -81,9 +82,7 @@ function removeFieldError(
     return errors;
   }
 
-  const updatedErrors = {
-    ...errors,
-  };
+  const updatedErrors = { ...errors };
 
   delete updatedErrors[fieldPath];
 
@@ -91,7 +90,7 @@ function removeFieldError(
 }
 
 // ============================================================
-// AFP Laboratory Form Provider
+// AFP Laboratory Provider
 // ============================================================
 
 export function AFPLabFormProvider({
@@ -99,19 +98,12 @@ export function AFPLabFormProvider({
   inheritedData,
   initialFormData,
   readOnly = false,
+
   fieldRequirements = AFP_LAB_FIELD_REQUIREMENTS,
 }: AFPLabFormProviderProps) {
-  // ----------------------------------------------------------
-  // Initial Form Snapshot
-  // ----------------------------------------------------------
-
   const [initialSnapshot] = useState<AFPLabFormData>(() =>
     cloneFormData(initialFormData ?? createInitialAFPLabFormData()),
   );
-
-  // ----------------------------------------------------------
-  // Centralized State
-  // ----------------------------------------------------------
 
   const [state, setState] = useState<AFPLabState>(() => ({
     formData: cloneFormData(initialSnapshot),
@@ -119,8 +111,10 @@ export function AFPLabFormProvider({
     errors: createInitialAFPLabFormErrors(),
   }));
 
+  const handoverApplicable = isHandoverApplicable(inheritedData);
+
   // ----------------------------------------------------------
-  // Update Specimen Field
+  // Specimen Updates
   // ----------------------------------------------------------
 
   const updateSpecimenField = useCallback(
@@ -129,11 +123,7 @@ export function AFPLabFormProvider({
       field: K,
       value: AFPLabSpecimen[K],
     ): void => {
-      if (readOnly) {
-        return;
-      }
-
-      if (!inheritedData.specimens[specimenKey].available) {
+      if (readOnly || !isSpecimenApplicable(specimenKey, inheritedData)) {
         return;
       }
 
@@ -155,7 +145,6 @@ export function AFPLabFormProvider({
 
               [specimenKey]: {
                 ...currentSpecimen,
-
                 [field]: value,
               },
             },
@@ -166,11 +155,11 @@ export function AFPLabFormProvider({
       });
     },
 
-    [inheritedData.specimens, readOnly],
+    [inheritedData, readOnly],
   );
 
   // ----------------------------------------------------------
-  // Update Receiving Personnel Field
+  // Receiving Personnel Updates
   // ----------------------------------------------------------
 
   const updateReceivingPersonnelField = useCallback(
@@ -178,7 +167,7 @@ export function AFPLabFormProvider({
       field: K,
       value: SpecimenReceivingPersonnel[K],
     ): void => {
-      if (readOnly) {
+      if (readOnly || !handoverApplicable) {
         return;
       }
 
@@ -197,7 +186,6 @@ export function AFPLabFormProvider({
 
             receivedBy: {
               ...currentPersonnel,
-
               [field]: value,
             },
           },
@@ -207,11 +195,11 @@ export function AFPLabFormProvider({
       });
     },
 
-    [readOnly],
+    [readOnly, handoverApplicable],
   );
 
   // ----------------------------------------------------------
-  // Set Validation Errors
+  // Error Management
   // ----------------------------------------------------------
 
   const setErrors = useCallback(
@@ -223,18 +211,12 @@ export function AFPLabFormProvider({
       setState((previousState) => ({
         ...previousState,
 
-        errors: {
-          ...errors,
-        },
+        errors: { ...errors },
       }));
     },
 
     [readOnly],
   );
-
-  // ----------------------------------------------------------
-  // Clear Individual Field Error
-  // ----------------------------------------------------------
 
   const clearFieldError = useCallback(
     (fieldPath: AFPLabFieldPath): void => {
@@ -260,10 +242,6 @@ export function AFPLabFormProvider({
     [readOnly],
   );
 
-  // ----------------------------------------------------------
-  // Clear All Validation Errors
-  // ----------------------------------------------------------
-
   const clearErrors = useCallback((): void => {
     if (readOnly) {
       return;
@@ -283,7 +261,7 @@ export function AFPLabFormProvider({
   }, [readOnly]);
 
   // ----------------------------------------------------------
-  // Reset Laboratory Form
+  // Reset Form
   // ----------------------------------------------------------
 
   const resetForm = useCallback((): void => {
@@ -299,7 +277,7 @@ export function AFPLabFormProvider({
   }, [initialSnapshot, readOnly]);
 
   // ----------------------------------------------------------
-  // Memoized Context Value
+  // Context Value
   // ----------------------------------------------------------
 
   const contextValue = useMemo<AFPLabFormContextValue>(
@@ -307,21 +285,16 @@ export function AFPLabFormProvider({
       inheritedData,
 
       formData: state.formData,
-
       errors: state.errors,
 
       readOnly,
-
       fieldRequirements,
 
       updateSpecimenField,
-
       updateReceivingPersonnelField,
 
       setErrors,
-
       clearFieldError,
-
       clearErrors,
 
       resetForm,
@@ -341,10 +314,6 @@ export function AFPLabFormProvider({
       resetForm,
     ],
   );
-
-  // ----------------------------------------------------------
-  // Context Provider
-  // ----------------------------------------------------------
 
   return (
     <AFPLabFormContext.Provider value={contextValue}>

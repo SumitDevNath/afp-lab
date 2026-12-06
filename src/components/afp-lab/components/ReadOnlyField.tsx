@@ -1,42 +1,26 @@
 import { Box, Typography } from "@mui/material";
-
 import { INHERITED_INFORMATION_UNAVAILABLE } from "../constants/afpLabConstants";
 
 export interface ReadOnlyFieldProps {
   label: string;
   value: string | null | undefined;
 }
-
 export default function ReadOnlyField({ label, value }: ReadOnlyFieldProps) {
   const hasValue = value !== null && value !== undefined && value.trim() !== "";
-
   return (
-    <Box
-      sx={{
-        minWidth: 0,
-        py: 0.5,
-      }}
-    >
+    <Box sx={{ minWidth: 0, py: "2px" }}>
       <Typography
-        variant="caption"
         component="div"
-        sx={{
-          color: "text.secondary",
-          fontWeight: 500,
-          mb: 0.25,
-        }}
+        sx={{ fontSize: "12px", color: "#64748b", fontWeight: 600, mb: "2px" }}
       >
         {label}
       </Typography>
-
       <Typography
-        variant="body2"
         component="div"
         sx={{
+          fontSize: "0.82rem",
           fontWeight: hasValue ? 600 : 400,
-
-          color: hasValue ? "text.primary" : "text.secondary",
-
+          color: hasValue ? "#334155" : "#64748b",
           overflowWrap: "anywhere",
           whiteSpace: "pre-wrap",
         }}
