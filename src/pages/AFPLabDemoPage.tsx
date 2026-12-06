@@ -14,9 +14,8 @@ import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import CaseIdentificationSection from "../components/afp-lab/sections/CaseIdentificationSection";
 
 import StoolSpecimenSection from "../components/afp-lab/sections/StoolSpecimenSection";
-
 import SpecimenConditionSection from "../components/afp-lab/sections/SpecimenConditionSection";
-
+import SpecimenHandoverSection from "../components/afp-lab/sections/SpecimenHandoverSection";
 import { useAFPLabForm } from "../components/afp-lab/hooks/useAFPLabForm";
 
 import {
@@ -35,8 +34,10 @@ import {
 } from "../components/afp-lab/utils/dateUtils";
 
 import type {
+  AFPLabFieldPath,
   AFPLabFormErrors,
   SpecimenFieldPath,
+  ReceivingPersonnelFieldPath,
 } from "../components/afp-lab/types/afpLab.types";
 
 // ============================================================
@@ -54,12 +55,13 @@ export default function AFPLabDemoPage() {
   } = useAFPLabForm();
 
   // ----------------------------------------------------------
-  // Temporary Phase 6 Validation
+  // Temporary Phase 7 Validation
   // ----------------------------------------------------------
   //
-  // Validates the currently implemented laboratory fields.
+  // Validates all currently implemented laboratory fields.
   //
-  // Complete centralized validation will be introduced
+  // Complete centralized validation, chronological rules,
+  // payload normalization and scrolling will be introduced
   // in Phase 8.
   //
   // ----------------------------------------------------------
@@ -70,6 +72,46 @@ export default function AFPLabDemoPage() {
     }
 
     const nextErrors: AFPLabFormErrors = {};
+
+    // ========================================================
+    // Required Field Lookup
+    // ========================================================
+
+    function isRequired(fieldPath: AFPLabFieldPath): boolean {
+      return isAFPLabFieldConfiguredRequired(fieldPath, fieldRequirements);
+    }
+
+    // ========================================================
+    // Temporary Date Validation Helper
+    // ========================================================
+
+    function validateDateField(
+      fieldPath: AFPLabFieldPath,
+      value: string,
+      requiredMessage: string,
+    ): void {
+      if (value === "") {
+        if (isRequired(fieldPath)) {
+          nextErrors[fieldPath] = requiredMessage;
+        }
+
+        return;
+      }
+
+      if (!isValidDate(value)) {
+        nextErrors[fieldPath] = "Enter a valid date in DD-MM-YYYY format.";
+
+        return;
+      }
+
+      if (isFutureDate(value)) {
+        nextErrors[fieldPath] = "Future dates are not allowed.";
+      }
+    }
+
+    // ========================================================
+    // Specimen Validation
+    // ========================================================
 
     for (const { key } of SPECIMENS) {
       const inheritedSpecimen = inheritedData.specimens[key];
@@ -82,63 +124,103 @@ export default function AFPLabDemoPage() {
 
       const specimen = formData.specimens[key];
 
-      // ======================================================
-      // Receiving Date Validation
-      // ======================================================
+      // ------------------------------------------------------
+      // Receiving Date
+      // ------------------------------------------------------
 
       const datePath: SpecimenFieldPath = `specimens.${key}.dateReceived`;
 
-      const dateRequired = isAFPLabFieldConfiguredRequired(
+      validateDateField(
         datePath,
-        fieldRequirements,
+        specimen.dateReceived,
+        "Date received is required.",
       );
 
-      const dateReceived = specimen.dateReceived;
-
-      if (dateReceived === "") {
-        if (dateRequired) {
-          nextErrors[datePath] = "Date received is required.";
-        }
-      } else if (!isValidDate(dateReceived)) {
-        nextErrors[datePath] = "Enter a valid date in DD-MM-YYYY format.";
-      } else if (isFutureDate(dateReceived)) {
-        nextErrors[datePath] = "Future dates are not allowed.";
-      }
-
-      // ======================================================
-      // Specimen Condition Validation
-      // ======================================================
+      // ------------------------------------------------------
+      // Specimen Conditions
+      // ------------------------------------------------------
 
       for (const field of SPECIMEN_CONDITION_FIELDS) {
         const fieldPath: SpecimenFieldPath = `specimens.${key}.${field.key}`;
 
-        const required = isAFPLabFieldConfiguredRequired(
-          fieldPath,
-          fieldRequirements,
-        );
-
         const value = specimen[field.key];
 
-        if (required && value === null) {
+        if (isRequired(fieldPath) && value === null) {
           nextErrors[fieldPath] = "Please select Yes or No.";
         }
       }
 
-      // ======================================================
-      // Laboratory Result Validation
-      // ======================================================
+      // ------------------------------------------------------
+      // Laboratory Result
+      // ------------------------------------------------------
 
       const resultPath: SpecimenFieldPath = `specimens.${key}.result`;
 
-      const resultRequired = isAFPLabFieldConfiguredRequired(
-        resultPath,
-        fieldRequirements,
-      );
-
-      if (resultRequired && specimen.result.trim() === "") {
+      if (isRequired(resultPath) && specimen.result.trim() === "") {
         nextErrors[resultPath] = "Result is required.";
       }
     }
+
+    // ========================================================
+    // Receiving Personnel Applicability
+    // ========================================================
+
+    const isHandoverApplicable = SPECIMENS.some(
+      ({ key }) => inheritedData.specimens[key].available,
+    );
+
+    // ========================================================
+    // Receiving Personnel Validation
+    // ========================================================
+
+    if (isHandoverApplicable) {
+      const receivedBy = formData.receivedBy;
+
+      // ------------------------------------------------------
+      // Name
+      // ------------------------------------------------------
+
+      const namePath: ReceivingPersonnelFieldPath = "receivedBy.name";
+
+      if (isRequired(namePath) && receivedBy.name.trim() === "") {
+        nextErrors[namePath] = "Receiving person's name is required.";
+      }
+
+      // ------------------------------------------------------
+      // Designation
+      // ------------------------------------------------------
+
+      const designationPath: ReceivingPersonnelFieldPath =
+        "receivedBy.designation";
+
+      if (isRequired(designationPath) && receivedBy.designation.trim() === "") {
+        nextErrors[designationPath] = "Designation is required.";
+      }
+
+      // ------------------------------------------------------
+      // Signature
+      // ------------------------------------------------------
+
+      const signaturePath: ReceivingPersonnelFieldPath = "receivedBy.signature";
+
+      if (isRequired(signaturePath) && receivedBy.signature.trim() === "") {
+        nextErrors[signaturePath] = "Signature is required.";
+      }
+
+      // ------------------------------------------------------
+      // Receiving Personnel Date
+      // ------------------------------------------------------
+
+      validateDateField(
+        "receivedBy.date",
+        receivedBy.date,
+        "Date is required.",
+      );
+    }
+
+    // ========================================================
+    // Update Context Errors
+    // ========================================================
 
     setErrors(nextErrors);
   }
@@ -256,12 +338,13 @@ export default function AFPLabDemoPage() {
         <SpecimenConditionSection />
 
         {/* =================================================
-            Section D: Specimen Handover
-            To be implemented in Phase 7.
+            Section D: Specimen Handover Information
         ================================================= */}
 
+        <SpecimenHandoverSection />
+
         {/* =================================================
-            Temporary Phase 6 Actions
+            Temporary Phase 7 Actions
         ================================================= */}
 
         {!readOnly && (
