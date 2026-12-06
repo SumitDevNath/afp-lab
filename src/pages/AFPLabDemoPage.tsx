@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+
 import {
   Alert,
   Box,
@@ -14,30 +16,26 @@ import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import CaseIdentificationSection from "../components/afp-lab/sections/CaseIdentificationSection";
 
 import StoolSpecimenSection from "../components/afp-lab/sections/StoolSpecimenSection";
+
 import SpecimenConditionSection from "../components/afp-lab/sections/SpecimenConditionSection";
+
 import SpecimenHandoverSection from "../components/afp-lab/sections/SpecimenHandoverSection";
+
 import { useAFPLabForm } from "../components/afp-lab/hooks/useAFPLabForm";
 
 import {
   AFP_LAB_TITLE,
   AFP_LAB_SUBTITLE,
   DEVELOPMENT_DISCLAIMER,
-  SPECIMENS,
-  SPECIMEN_CONDITION_FIELDS,
 } from "../components/afp-lab/constants/afpLabConstants";
 
-import { isAFPLabFieldConfiguredRequired } from "../components/afp-lab/constants/fieldRequirements";
+import { prepareAFPLabPayload } from "../components/afp-lab/utils/payloadUtils";
 
-import {
-  isValidDate,
-  isFutureDate,
-} from "../components/afp-lab/utils/dateUtils";
+import { scrollToFirstError } from "../components/afp-lab/utils/scrollToError";
 
 import type {
-  AFPLabFieldPath,
+  AFPLabFormData,
   AFPLabFormErrors,
-  SpecimenFieldPath,
-  ReceivingPersonnelFieldPath,
 } from "../components/afp-lab/types/afpLab.types";
 
 // ============================================================
@@ -55,15 +53,36 @@ export default function AFPLabDemoPage() {
   } = useAFPLabForm();
 
   // ----------------------------------------------------------
-  // Temporary Phase 7 Validation
+  // Local UI State
   // ----------------------------------------------------------
-  //
-  // Validates all currently implemented laboratory fields.
-  //
-  // Complete centralized validation, chronological rules,
-  // payload normalization and scrolling will be introduced
-  // in Phase 8.
-  //
+
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const [scrollRequest, setScrollRequest] = useState<AFPLabFormErrors | null>(
+    null,
+  );
+
+  const [validatedFormData, setValidatedFormData] =
+    useState<AFPLabFormData | null>(null);
+
+  // ----------------------------------------------------------
+  // Validation Feedback
+  // ----------------------------------------------------------
+
+  const validationPassed = validatedFormData === formData && formError === null;
+
+  // ----------------------------------------------------------
+  // Scroll after errors have been rendered
+  // ----------------------------------------------------------
+
+  useEffect(() => {
+    if (scrollRequest !== null && !readOnly) {
+      scrollToFirstError(scrollRequest);
+    }
+  }, [scrollRequest, readOnly]);
+
+  // ----------------------------------------------------------
+  // Centralized Validation and Payload Preparation
   // ----------------------------------------------------------
 
   function handleTestValidation(): void {
@@ -71,158 +90,66 @@ export default function AFPLabDemoPage() {
       return;
     }
 
-    const nextErrors: AFPLabFormErrors = {};
+    setValidatedFormData(null);
 
-    // ========================================================
-    // Required Field Lookup
-    // ========================================================
+    const result = prepareAFPLabPayload({
+      formData,
+      inheritedData,
+      fieldRequirements,
+      readOnly,
+    });
 
-    function isRequired(fieldPath: AFPLabFieldPath): boolean {
-      return isAFPLabFieldConfiguredRequired(fieldPath, fieldRequirements);
+    // --------------------------------------------------------
+    // Validation Failed
+    // --------------------------------------------------------
+
+    if (!result.ok) {
+      setErrors(result.errors);
+
+      setFormError(result.formError);
+
+      setScrollRequest(result.errors);
+
+      return;
     }
 
-    // ========================================================
-    // Temporary Date Validation Helper
-    // ========================================================
+    // --------------------------------------------------------
+    // Validation Passed
+    // --------------------------------------------------------
 
-    function validateDateField(
-      fieldPath: AFPLabFieldPath,
-      value: string,
-      requiredMessage: string,
-    ): void {
-      if (value === "") {
-        if (isRequired(fieldPath)) {
-          nextErrors[fieldPath] = requiredMessage;
-        }
+    setErrors({});
 
-        return;
-      }
+    setFormError(null);
 
-      if (!isValidDate(value)) {
-        nextErrors[fieldPath] = "Enter a valid date in DD-MM-YYYY format.";
+    setScrollRequest(null);
 
-        return;
-      }
+    setValidatedFormData(formData);
 
-      if (isFutureDate(value)) {
-        nextErrors[fieldPath] = "Future dates are not allowed.";
-      }
+    // The validated payload is available as result.payload.
+    //
+    // JSON preview and final frontend submission handling
+    // will be implemented in Phase 9.
+    //
+    // Do not log patient-related payloads to the console.
+    // Do not make API requests in this phase.
+  }
+
+  // ----------------------------------------------------------
+  // Reset Form
+  // ----------------------------------------------------------
+
+  function handleResetForm(): void {
+    if (readOnly) {
+      return;
     }
 
-    // ========================================================
-    // Specimen Validation
-    // ========================================================
+    resetForm();
 
-    for (const { key } of SPECIMENS) {
-      const inheritedSpecimen = inheritedData.specimens[key];
+    setFormError(null);
 
-      // Unavailable specimens are not applicable.
+    setScrollRequest(null);
 
-      if (!inheritedSpecimen.available) {
-        continue;
-      }
-
-      const specimen = formData.specimens[key];
-
-      // ------------------------------------------------------
-      // Receiving Date
-      // ------------------------------------------------------
-
-      const datePath: SpecimenFieldPath = `specimens.${key}.dateReceived`;
-
-      validateDateField(
-        datePath,
-        specimen.dateReceived,
-        "Date received is required.",
-      );
-
-      // ------------------------------------------------------
-      // Specimen Conditions
-      // ------------------------------------------------------
-
-      for (const field of SPECIMEN_CONDITION_FIELDS) {
-        const fieldPath: SpecimenFieldPath = `specimens.${key}.${field.key}`;
-
-        const value = specimen[field.key];
-
-        if (isRequired(fieldPath) && value === null) {
-          nextErrors[fieldPath] = "Please select Yes or No.";
-        }
-      }
-
-      // ------------------------------------------------------
-      // Laboratory Result
-      // ------------------------------------------------------
-
-      const resultPath: SpecimenFieldPath = `specimens.${key}.result`;
-
-      if (isRequired(resultPath) && specimen.result.trim() === "") {
-        nextErrors[resultPath] = "Result is required.";
-      }
-    }
-
-    // ========================================================
-    // Receiving Personnel Applicability
-    // ========================================================
-
-    const isHandoverApplicable = SPECIMENS.some(
-      ({ key }) => inheritedData.specimens[key].available,
-    );
-
-    // ========================================================
-    // Receiving Personnel Validation
-    // ========================================================
-
-    if (isHandoverApplicable) {
-      const receivedBy = formData.receivedBy;
-
-      // ------------------------------------------------------
-      // Name
-      // ------------------------------------------------------
-
-      const namePath: ReceivingPersonnelFieldPath = "receivedBy.name";
-
-      if (isRequired(namePath) && receivedBy.name.trim() === "") {
-        nextErrors[namePath] = "Receiving person's name is required.";
-      }
-
-      // ------------------------------------------------------
-      // Designation
-      // ------------------------------------------------------
-
-      const designationPath: ReceivingPersonnelFieldPath =
-        "receivedBy.designation";
-
-      if (isRequired(designationPath) && receivedBy.designation.trim() === "") {
-        nextErrors[designationPath] = "Designation is required.";
-      }
-
-      // ------------------------------------------------------
-      // Signature
-      // ------------------------------------------------------
-
-      const signaturePath: ReceivingPersonnelFieldPath = "receivedBy.signature";
-
-      if (isRequired(signaturePath) && receivedBy.signature.trim() === "") {
-        nextErrors[signaturePath] = "Signature is required.";
-      }
-
-      // ------------------------------------------------------
-      // Receiving Personnel Date
-      // ------------------------------------------------------
-
-      validateDateField(
-        "receivedBy.date",
-        receivedBy.date,
-        "Date is required.",
-      );
-    }
-
-    // ========================================================
-    // Update Context Errors
-    // ========================================================
-
-    setErrors(nextErrors);
+    setValidatedFormData(null);
   }
 
   // ----------------------------------------------------------
@@ -320,6 +247,12 @@ export default function AFPLabDemoPage() {
         <Alert severity="info">{DEVELOPMENT_DISCLAIMER}</Alert>
 
         {/* =================================================
+            Form-Level Error
+        ================================================= */}
+
+        {!readOnly && formError && <Alert severity="error">{formError}</Alert>}
+
+        {/* =================================================
             Section A: Case Identification
         ================================================= */}
 
@@ -344,7 +277,18 @@ export default function AFPLabDemoPage() {
         <SpecimenHandoverSection />
 
         {/* =================================================
-            Temporary Phase 7 Actions
+            Validation Feedback
+        ================================================= */}
+
+        {!readOnly && validationPassed && (
+          <Alert severity="success">
+            Validation passed. Laboratory payload prepared successfully. No data
+            has been submitted to a server.
+          </Alert>
+        )}
+
+        {/* =================================================
+            Temporary Phase 8 Actions
         ================================================= */}
 
         {!readOnly && (
@@ -358,7 +302,7 @@ export default function AFPLabDemoPage() {
               justifyContent: "flex-end",
             }}
           >
-            <Button type="button" variant="outlined" onClick={resetForm}>
+            <Button type="button" variant="outlined" onClick={handleResetForm}>
               Reset Form
             </Button>
 
