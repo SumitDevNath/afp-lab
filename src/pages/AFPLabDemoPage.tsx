@@ -9,12 +9,13 @@ import {
 } from "@mui/material";
 
 import BiotechOutlinedIcon from "@mui/icons-material/BiotechOutlined";
-
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 
 import CaseIdentificationSection from "../components/afp-lab/sections/CaseIdentificationSection";
 
 import StoolSpecimenSection from "../components/afp-lab/sections/StoolSpecimenSection";
+
+import SpecimenConditionSection from "../components/afp-lab/sections/SpecimenConditionSection";
 
 import { useAFPLabForm } from "../components/afp-lab/hooks/useAFPLabForm";
 
@@ -23,6 +24,7 @@ import {
   AFP_LAB_SUBTITLE,
   DEVELOPMENT_DISCLAIMER,
   SPECIMENS,
+  SPECIMEN_CONDITION_FIELDS,
 } from "../components/afp-lab/constants/afpLabConstants";
 
 import { isAFPLabFieldConfiguredRequired } from "../components/afp-lab/constants/fieldRequirements";
@@ -52,13 +54,13 @@ export default function AFPLabDemoPage() {
   } = useAFPLabForm();
 
   // ----------------------------------------------------------
-  // Temporary Receiving Date Validation
+  // Temporary Phase 6 Validation
   // ----------------------------------------------------------
   //
-  // Only for Phase 5 verification.
+  // Validates the currently implemented laboratory fields.
   //
-  // Full chronological and conditional validation
-  // will be implemented in Phase 8.
+  // Complete centralized validation will be introduced
+  // in Phase 8.
   //
   // ----------------------------------------------------------
 
@@ -72,37 +74,69 @@ export default function AFPLabDemoPage() {
     for (const { key } of SPECIMENS) {
       const inheritedSpecimen = inheritedData.specimens[key];
 
+      // Unavailable specimens are not applicable.
+
       if (!inheritedSpecimen.available) {
         continue;
       }
 
       const specimen = formData.specimens[key];
 
-      const fieldPath: SpecimenFieldPath = `specimens.${key}.dateReceived`;
+      // ======================================================
+      // Receiving Date Validation
+      // ======================================================
 
-      const required = isAFPLabFieldConfiguredRequired(
-        fieldPath,
+      const datePath: SpecimenFieldPath = `specimens.${key}.dateReceived`;
+
+      const dateRequired = isAFPLabFieldConfiguredRequired(
+        datePath,
         fieldRequirements,
       );
 
-      const value = specimen.dateReceived;
+      const dateReceived = specimen.dateReceived;
 
-      if (value === "") {
-        if (required) {
-          nextErrors[fieldPath] = "Date received is required.";
+      if (dateReceived === "") {
+        if (dateRequired) {
+          nextErrors[datePath] = "Date received is required.";
         }
-
-        continue;
+      } else if (!isValidDate(dateReceived)) {
+        nextErrors[datePath] = "Enter a valid date in DD-MM-YYYY format.";
+      } else if (isFutureDate(dateReceived)) {
+        nextErrors[datePath] = "Future dates are not allowed.";
       }
 
-      if (!isValidDate(value)) {
-        nextErrors[fieldPath] = "Enter a valid date in DD-MM-YYYY format.";
+      // ======================================================
+      // Specimen Condition Validation
+      // ======================================================
 
-        continue;
+      for (const field of SPECIMEN_CONDITION_FIELDS) {
+        const fieldPath: SpecimenFieldPath = `specimens.${key}.${field.key}`;
+
+        const required = isAFPLabFieldConfiguredRequired(
+          fieldPath,
+          fieldRequirements,
+        );
+
+        const value = specimen[field.key];
+
+        if (required && value === null) {
+          nextErrors[fieldPath] = "Please select Yes or No.";
+        }
       }
 
-      if (isFutureDate(value)) {
-        nextErrors[fieldPath] = "Future dates are not allowed.";
+      // ======================================================
+      // Laboratory Result Validation
+      // ======================================================
+
+      const resultPath: SpecimenFieldPath = `specimens.${key}.result`;
+
+      const resultRequired = isAFPLabFieldConfiguredRequired(
+        resultPath,
+        fieldRequirements,
+      );
+
+      if (resultRequired && specimen.result.trim() === "") {
+        nextErrors[resultPath] = "Result is required.";
       }
     }
 
@@ -217,8 +251,9 @@ export default function AFPLabDemoPage() {
 
         {/* =================================================
             Section C: Condition of Specimens
-            To be implemented in Phase 6.
         ================================================= */}
+
+        <SpecimenConditionSection />
 
         {/* =================================================
             Section D: Specimen Handover
@@ -226,7 +261,7 @@ export default function AFPLabDemoPage() {
         ================================================= */}
 
         {/* =================================================
-            Temporary Phase 5 Actions
+            Temporary Phase 6 Actions
         ================================================= */}
 
         {!readOnly && (
