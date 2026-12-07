@@ -1,25 +1,18 @@
 import { Alert, Box, Chip, Divider, Stack, Typography } from "@mui/material";
-
 import BadgeOutlinedIcon from "@mui/icons-material/BadgeOutlined";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 
 import SectionCard from "../components/SectionCard";
 import ReadOnlyField from "../components/ReadOnlyField";
-
 import DateField from "../fields/DateField";
 import TextInputField from "../fields/TextInputField";
-
 import { useAFPLabForm } from "../hooks/useAFPLabForm";
-
 import {
   AFP_LAB_SECTION_TITLES,
   RECEIVING_PERSONNEL_FIELD_LABELS,
-  PROVISIONAL_SIGNATURE_HELPER_TEXT,
   SPECIMENS,
 } from "../constants/afpLabConstants";
-
 import { isAFPLabFieldConfiguredRequired } from "../constants/fieldRequirements";
-
 import type {
   ReceivingPersonnelField,
   ReceivingPersonnelFieldPath,
@@ -39,48 +32,43 @@ export default function SpecimenHandoverSection() {
     fieldRequirements,
     readOnly,
     updateReceivingPersonnelField,
+    canEditInherited,
+    updateInheritedDeliveringField,
   } = useAFPLabForm();
-
   const deliveredBy = inheritedData.deliveredBy;
   const receivedBy = formData.receivedBy;
-
   const isApplicable = SPECIMENS.some(
     ({ key }) => inheritedData.specimens[key].available,
   );
 
   function isRequired(field: ReceivingPersonnelField): boolean {
     const fieldPath: ReceivingPersonnelFieldPath = `receivedBy.${field}`;
-
     return (
       isApplicable &&
       isAFPLabFieldConfiguredRequired(fieldPath, fieldRequirements)
     );
   }
-
   function getFieldError(field: ReceivingPersonnelField): string | undefined {
     const fieldPath: ReceivingPersonnelFieldPath = `receivedBy.${field}`;
-
     return isApplicable ? errors[fieldPath] : undefined;
   }
 
   const deliveringPersonnelFields = [
+    { key: "name", label: "Name", value: deliveredBy?.name, type: "text" },
     {
-      label: "Name",
-      value: deliveredBy?.name,
-    },
-    {
+      key: "designation",
       label: "Designation",
       value: deliveredBy?.designation,
+      type: "text",
     },
     {
+      key: "signatureReference",
       label: "Signature",
       value: deliveredBy?.signatureReference,
+      type: "text",
     },
-    {
-      label: "Date",
-      value: deliveredBy?.date,
-    },
-  ];
+    { key: "date", label: "Date", value: deliveredBy?.date, type: "date" },
+  ] as const;
 
   function renderDeliveringPersonnel() {
     return (
@@ -90,10 +78,7 @@ export default function SpecimenHandoverSection() {
           borderColor: "divider",
           borderRadius: 1.5,
           bgcolor: "background.default",
-          p: {
-            xs: 1.5,
-            sm: 2,
-          },
+          p: { xs: 1.5, sm: 2 },
           minWidth: 0,
           height: "100%",
           boxSizing: "border-box",
@@ -113,28 +98,29 @@ export default function SpecimenHandoverSection() {
             <Typography variant="subtitle1" component="h3">
               Person Delivering Specimen
             </Typography>
-
-            <Chip
-              icon={<LockOutlinedIcon />}
-              label="Read-only"
-              size="small"
-              variant="outlined"
-            />
+            {(!canEditInherited || !isApplicable) && (
+              <Chip
+                icon={<LockOutlinedIcon />}
+                label="Read-only"
+                size="small"
+                variant="outlined"
+              />
+            )}
           </Stack>
-
           <Divider />
-
-          <Typography
-            variant="body2"
-            sx={{
-              color: "text.secondary",
-            }}
-          >
-            Information inherited from Specimen Management.
-          </Typography>
-
-          {deliveringPersonnelFields.map(({ label, value }) => (
-            <ReadOnlyField key={label} label={label} value={value} />
+          {deliveringPersonnelFields.map(({ key, label, value, type }) => (
+            <ReadOnlyField
+              key={key}
+              id={`inherited.deliveredBy.${key}`}
+              label={label}
+              value={value}
+              type={type}
+              onChange={
+                canEditInherited && isApplicable
+                  ? (next) => updateInheritedDeliveringField(key, next)
+                  : undefined
+              }
+            />
           ))}
         </Stack>
       </Box>
@@ -148,10 +134,7 @@ export default function SpecimenHandoverSection() {
           border: 1,
           borderColor: "divider",
           borderRadius: 1.5,
-          p: {
-            xs: 1.5,
-            sm: 2,
-          },
+          p: { xs: 1.5, sm: 2 },
           minWidth: 0,
           height: "100%",
           boxSizing: "border-box",
@@ -171,7 +154,6 @@ export default function SpecimenHandoverSection() {
             <Typography variant="subtitle1" component="h3">
               Person Receiving Specimen
             </Typography>
-
             {readOnly && (
               <Chip
                 icon={<LockOutlinedIcon />}
@@ -181,21 +163,9 @@ export default function SpecimenHandoverSection() {
               />
             )}
           </Stack>
-
           <Divider />
-
-          <Typography
-            variant="body2"
-            sx={{
-              color: "text.secondary",
-            }}
-          >
-            Information to be completed by laboratory personnel.
-          </Typography>
-
           {RECEIVING_TEXT_FIELDS.map((field) => {
             const fieldPath: ReceivingPersonnelFieldPath = `receivedBy.${field}`;
-
             return (
               <TextInputField
                 key={field}
@@ -203,36 +173,28 @@ export default function SpecimenHandoverSection() {
                 label={RECEIVING_PERSONNEL_FIELD_LABELS[field]}
                 value={isApplicable ? receivedBy[field] : ""}
                 onChange={(value) => {
-                  if (isApplicable && !readOnly) {
+                  if (isApplicable && !readOnly)
                     updateReceivingPersonnelField(field, value);
-                  }
                 }}
                 required={isRequired(field)}
                 disabled={!isApplicable}
                 readOnly={readOnly}
                 error={getFieldError(field)}
-                helperText={
-                  field === "signature"
-                    ? PROVISIONAL_SIGNATURE_HELPER_TEXT
-                    : undefined
-                }
               />
             );
           })}
-
           <DateField
             id="receivedBy.date"
             label={RECEIVING_PERSONNEL_FIELD_LABELS.date}
             value={isApplicable ? receivedBy.date : ""}
             onChange={(value) => {
-              if (isApplicable && !readOnly) {
+              if (isApplicable && !readOnly)
                 updateReceivingPersonnelField("date", value);
-              }
             }}
             required={isRequired("date")}
             disabled={!isApplicable}
             readOnly={readOnly}
-            disableFuture
+            noFuture
             error={getFieldError("date")}
           />
         </Stack>
@@ -250,21 +212,17 @@ export default function SpecimenHandoverSection() {
         <Box
           sx={{
             display: "grid",
-
             gridTemplateColumns: {
               xs: "minmax(0, 1fr)",
               md: "repeat(2, minmax(0, 1fr))",
             },
-
             gap: 2,
             alignItems: "stretch",
           }}
         >
           {renderDeliveringPersonnel()}
-
           {renderReceivingPersonnel()}
         </Box>
-
         {!isApplicable && (
           <Alert severity="info">
             No specimen records are available. Specimen receiving personnel

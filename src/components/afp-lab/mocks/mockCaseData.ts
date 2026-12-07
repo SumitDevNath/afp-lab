@@ -1,10 +1,5 @@
 import type { AFPLabInheritedData } from "../types/afpLab.types";
-
-// ============================================================
-// Mock Scenario 1: Both Specimens Available
-// ============================================================
-//
-// Fictional development data only.
+// Fictional fixtures used exclusively by tests.
 export const MOCK_AFP_LAB_CASE_DATA: AFPLabInheritedData = {
   caseIdentification: {
     caseId: "DEMO-AFP-2026-001",
@@ -15,7 +10,6 @@ export const MOCK_AFP_LAB_CASE_DATA: AFPLabInheritedData = {
     district: "Dhaka",
     upazilaMunicipalityCityCorporation: "Demo Area",
   },
-
   specimens: {
     specimen1: {
       available: true,
@@ -23,7 +17,6 @@ export const MOCK_AFP_LAB_CASE_DATA: AFPLabInheritedData = {
       dateCollected: "01-12-2026",
       dateSentToNPML: "03-12-2026",
     },
-
     specimen2: {
       available: true,
       specimenId: "DEMO-AFP-001-S2",
@@ -31,7 +24,6 @@ export const MOCK_AFP_LAB_CASE_DATA: AFPLabInheritedData = {
       dateSentToNPML: "03-12-2026",
     },
   },
-
   deliveredBy: {
     name: "Demo Specimen Officer",
     designation: "Specimen Management Officer",
@@ -39,11 +31,6 @@ export const MOCK_AFP_LAB_CASE_DATA: AFPLabInheritedData = {
     date: "03-12-2026",
   },
 };
-
-// ============================================================
-// Mock Scenario 2: Only One Specimen Available
-// ============================================================
-
 export const MOCK_AFP_LAB_SINGLE_SPECIMEN_DATA: AFPLabInheritedData = {
   caseIdentification: {
     caseId: "DEMO-AFP-2026-002",
@@ -54,7 +41,6 @@ export const MOCK_AFP_LAB_SINGLE_SPECIMEN_DATA: AFPLabInheritedData = {
     district: "Dhaka",
     upazilaMunicipalityCityCorporation: "Demo Area",
   },
-
   specimens: {
     specimen1: {
       available: true,
@@ -62,7 +48,6 @@ export const MOCK_AFP_LAB_SINGLE_SPECIMEN_DATA: AFPLabInheritedData = {
       dateCollected: "02-12-2026",
       dateSentToNPML: "03-12-2026",
     },
-
     specimen2: {
       available: false,
       specimenId: null,
@@ -70,11 +55,5 @@ export const MOCK_AFP_LAB_SINGLE_SPECIMEN_DATA: AFPLabInheritedData = {
       dateSentToNPML: null,
     },
   },
-
-  deliveredBy: {
-    name: "Demo Specimen Officer",
-    designation: "Specimen Management Officer",
-    signatureReference: null,
-    date: "03-12-2026",
-  },
+  deliveredBy: MOCK_AFP_LAB_CASE_DATA.deliveredBy,
 };

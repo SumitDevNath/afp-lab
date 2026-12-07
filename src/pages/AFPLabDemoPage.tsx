@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Box, Chip, Stack, Typography } from "@mui/material";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import {
@@ -21,15 +21,14 @@ import type {
   AFPLabFormData,
   AFPLabFormErrors,
   AFPLabInheritedData,
-  AFPLabPayload,
 } from "../components/afp-lab";
+import { validateDemoInheritedData } from "../components/afp-lab/utils/validateDemoInheritedData";
 import {
   AFP_LAB_COLORS,
   AFP_LAB_PAGE_SX,
 } from "../components/afp-lab/constants/afpLabStyles";
 
-interface PreparedSubmission {
-  payload: AFPLabPayload;
+interface ValidatedSnapshot {
   formData: AFPLabFormData;
   inheritedData: AFPLabInheritedData;
   fieldRequirements: AFPLabFieldRequirements;
@@ -43,30 +42,25 @@ export default function AFPLabDemoPage() {
     fieldRequirements,
     readOnly,
     setErrors,
-    resetForm,
+    canEditInherited,
   } = useAFPLabForm();
   const [formError, setFormError] = useState<string | null>(null);
-  const [preparedSubmission, setPreparedSubmission] =
-    useState<PreparedSubmission | null>(null);
-  const [previewOpen, setPreviewOpen] = useState(false);
+  const [validatedSnapshot, setValidatedSnapshot] =
+    useState<ValidatedSnapshot | null>(null);
   const [scrollRequest, setScrollRequest] = useState<AFPLabFormErrors | null>(
     null,
   );
-  const previewId = useId();
   const summaryRef = useRef<HTMLDivElement>(null);
   const handledScrollRequest = useRef<AFPLabFormErrors | null>(null);
 
-  const currentPayload =
+  const submissionPrepared =
     !readOnly &&
-    preparedSubmission !== null &&
-    preparedSubmission.formData === formData &&
-    preparedSubmission.inheritedData === inheritedData &&
-    preparedSubmission.fieldRequirements === fieldRequirements &&
+    validatedSnapshot !== null &&
+    validatedSnapshot.formData === formData &&
+    validatedSnapshot.inheritedData === inheritedData &&
+    validatedSnapshot.fieldRequirements === fieldRequirements &&
     Object.keys(errors).length === 0 &&
-    formError === null
-      ? preparedSubmission.payload
-      : null;
-  const submissionPrepared = currentPayload !== null;
+    formError === null;
   const hasValidationErrors =
     Object.keys(errors).length > 0 || formError !== null;
 
@@ -90,45 +84,27 @@ export default function AFPLabDemoPage() {
 
   function handleSubmit(): void {
     if (readOnly) return;
-    setPreparedSubmission(null);
-    setPreviewOpen(false);
+    setValidatedSnapshot(null);
     const result = prepareAFPLabPayload({
       formData,
       inheritedData,
       fieldRequirements,
       readOnly,
     });
-    if (!result.ok) {
-      setErrors(result.errors);
-      setFormError(result.formError);
-      setScrollRequest(result.errors);
+    const inheritedError = canEditInherited
+      ? validateDemoInheritedData(inheritedData)
+      : null;
+    if (!result.ok || inheritedError !== null) {
+      const nextErrors = result.ok ? {} : result.errors;
+      setErrors(nextErrors);
+      setFormError(inheritedError ?? (result.ok ? null : result.formError));
+      setScrollRequest(nextErrors);
       return;
     }
     setErrors({});
     setFormError(null);
     setScrollRequest(null);
-    setPreparedSubmission({
-      payload: result.payload,
-      formData,
-      inheritedData,
-      fieldRequirements,
-    });
-    setPreviewOpen(true);
-  }
-
-  function handleResetForm(): void {
-    if (readOnly) return;
-    resetForm();
-    setFormError(null);
-    setPreparedSubmission(null);
-    setPreviewOpen(false);
-    setScrollRequest(null);
-    handledScrollRequest.current = null;
-  }
-
-  function handleTogglePreview(): void {
-    if (!readOnly && currentPayload !== null)
-      setPreviewOpen((previous) => !previous);
+    setValidatedSnapshot({ formData, inheritedData, fieldRequirements });
   }
 
   function handleErrorFieldClick(fieldPath: AFPLabFieldPath): void {
@@ -191,7 +167,6 @@ export default function AFPLabDemoPage() {
             {DEVELOPMENT_DISCLAIMER}
           </Alert>
 
-          {/* Case identification is owned by the host NDSS application. */}
           <StoolSpecimenSection />
           <SpecimenConditionSection />
           <SpecimenHandoverSection />
@@ -211,22 +186,12 @@ export default function AFPLabDemoPage() {
               have passed validation. No data has been submitted to a server.
             </Alert>
           )}
-          <FormActions
-            readOnly={readOnly}
-            canPreview={submissionPrepared}
-            previewOpen={previewOpen && submissionPrepared}
-            previewId={previewId}
-            onReset={handleResetForm}
-            onTogglePreview={handleTogglePreview}
-          />
-          {!readOnly && (
-            <JsonPreview
-              id={previewId}
-              open={previewOpen && submissionPrepared}
-              payload={currentPayload}
-            />
-          )}
+          <FormActions readOnly={readOnly} />
         </Stack>
+      </Box>
+      {/* Live form JSON is displayed continuously, separate from submission status. */}
+      <Box sx={{ mt: "16px" }}>
+        <JsonPreview formData={formData} inheritedData={inheritedData} />
       </Box>
     </Box>
   );

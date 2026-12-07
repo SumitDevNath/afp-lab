@@ -17,6 +17,7 @@ export interface TextInputFieldProps {
   placeholder?: string | undefined;
   multiline?: boolean;
   minRows?: number;
+  inlineLabel?: boolean;
 }
 
 export default function TextInputField({
@@ -32,10 +33,28 @@ export default function TextInputField({
   placeholder,
   multiline = false,
   minRows = 2,
+  inlineLabel = false,
 }: TextInputFieldProps) {
   return (
-    <Box sx={{ minWidth: 0, width: "100%" }}>
-      <Typography component="label" htmlFor={id} sx={AFP_LAB_FIELD_LABEL_SX}>
+    <Box
+      sx={{
+        minWidth: 0,
+        width: "100%",
+        ...(inlineLabel
+          ? {
+              display: "grid",
+              gridTemplateColumns: "max-content minmax(0, 1fr)",
+              alignItems: "center",
+              columnGap: "8px",
+            }
+          : {}),
+      }}
+    >
+      <Typography
+        component="label"
+        htmlFor={id}
+        sx={{ ...AFP_LAB_FIELD_LABEL_SX, ...(inlineLabel ? { mb: 0 } : {}) }}
+      >
         {label}
         {required && (
           <Box

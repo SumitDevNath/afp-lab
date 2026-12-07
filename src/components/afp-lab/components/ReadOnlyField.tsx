@@ -1,32 +1,65 @@
-import { Box, Typography } from "@mui/material";
+import { useId } from "react";
+import { Box } from "@mui/material";
+import DateField from "../fields/DateField";
+import TextInputField from "../fields/TextInputField";
 import { INHERITED_INFORMATION_UNAVAILABLE } from "../constants/afpLabConstants";
 
 export interface ReadOnlyFieldProps {
+  id?: string;
   label: string;
   value: string | null | undefined;
+  type?: "text" | "date";
+  inlineLabel?: boolean;
+  onChange?: ((value: string) => void) | undefined;
 }
-export default function ReadOnlyField({ label, value }: ReadOnlyFieldProps) {
-  const hasValue = value !== null && value !== undefined && value.trim() !== "";
+
+function ignoreChange(): void {}
+
+export default function ReadOnlyField({
+  id,
+  label,
+  value,
+  type = "text",
+  inlineLabel = false,
+  onChange,
+}: ReadOnlyFieldProps) {
+  const generatedId = useId();
+  const fieldId = id ?? `inherited-${generatedId}`;
+  const readOnly = onChange === undefined;
+  const displayValue = value ?? "";
+  const placeholder =
+    readOnly && !displayValue.trim()
+      ? INHERITED_INFORMATION_UNAVAILABLE
+      : undefined;
   return (
-    <Box sx={{ minWidth: 0, py: "2px" }}>
-      <Typography
-        component="div"
-        sx={{ fontSize: "12px", color: "#64748b", fontWeight: 600, mb: "2px" }}
-      >
-        {label}
-      </Typography>
-      <Typography
-        component="div"
-        sx={{
-          fontSize: "0.82rem",
-          fontWeight: hasValue ? 600 : 400,
-          color: hasValue ? "#334155" : "#64748b",
-          overflowWrap: "anywhere",
-          whiteSpace: "pre-wrap",
-        }}
-      >
-        {hasValue ? value : INHERITED_INFORMATION_UNAVAILABLE}
-      </Typography>
+    <Box
+      sx={{
+        minWidth: 0,
+        width: "100%",
+        "& .MuiOutlinedInput-root.Mui-readOnly": { bgcolor: "#f8fafc" },
+      }}
+    >
+      {type === "date" ? (
+        <DateField
+          id={fieldId}
+          label={label}
+          value={displayValue}
+          onChange={onChange ?? ignoreChange}
+          readOnly={readOnly}
+          noFuture
+          {...(placeholder !== undefined ? { placeholder } : {})}
+        />
+      ) : (
+        <TextInputField
+          id={fieldId}
+          label={label}
+          value={displayValue}
+          onChange={onChange ?? ignoreChange}
+          readOnly={readOnly}
+          placeholder={placeholder}
+          inlineLabel={inlineLabel}
+        />
+      )}
     </Box>
   );
 }

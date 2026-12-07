@@ -1,5 +1,4 @@
 import { createContext } from "react";
-
 import type {
   AFPLabFieldPath,
   AFPLabFieldRequirements,
@@ -11,53 +10,45 @@ import type {
   SpecimenKey,
   SpecimenField,
   SpecimenReceivingPersonnel,
+  SpecimenDeliveringPersonnel,
 } from "../types/afpLab.types";
 
-// ============================================================
-// Context Value
-// ============================================================
+export type InheritedSpecimenField =
+  | "specimenId"
+  | "dateCollected"
+  | "dateSentToNPML";
+export type InheritedDeliveringField = keyof SpecimenDeliveringPersonnel;
 
 export interface AFPLabFormContextValue {
-  // Inherited NDSS information
   inheritedData: AFPLabInheritedData;
-
-  // Editable laboratory state
   formData: AFPLabFormData;
-
-  // Validation errors
   errors: AFPLabFormErrors;
-
-  // Form configuration
   readOnly: boolean;
   fieldRequirements: AFPLabFieldRequirements;
-
-  // Specimen updates
+  canEditInherited: boolean;
+  updateInheritedSpecimenField: (
+    key: SpecimenKey,
+    field: InheritedSpecimenField,
+    value: string,
+  ) => void;
+  updateInheritedDeliveringField: (
+    field: InheritedDeliveringField,
+    value: string,
+  ) => void;
   updateSpecimenField: <K extends SpecimenField>(
-    specimenKey: SpecimenKey,
+    key: SpecimenKey,
     field: K,
     value: AFPLabSpecimen[K],
   ) => void;
-
-  // Receiving personnel updates
   updateReceivingPersonnelField: <K extends ReceivingPersonnelField>(
     field: K,
     value: SpecimenReceivingPersonnel[K],
   ) => void;
-
-  // Error management
   setErrors: (errors: AFPLabFormErrors) => void;
-
   clearFieldError: (fieldPath: AFPLabFieldPath) => void;
-
   clearErrors: () => void;
-
-  // Form management
   resetForm: () => void;
 }
-
-// ============================================================
-// Context Declaration
-// ============================================================
 
 export const AFPLabFormContext = createContext<
   AFPLabFormContextValue | undefined
