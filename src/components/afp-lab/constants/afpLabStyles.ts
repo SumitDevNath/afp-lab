@@ -50,34 +50,17 @@ export const AFP_LAB_INPUT_SX = {
     bgcolor: "#ffffff",
     fontSize: "0.78rem",
     fontWeight: 400,
-    "& .MuiOutlinedInput-notchedOutline": {
-      borderColor: AFP_LAB_COLORS.inputBorder,
+    "& .MuiOutlinedInput-notchedOutline": { borderColor: AFP_LAB_COLORS.inputBorder },
+    "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: AFP_LAB_COLORS.inputHover },
+    "&.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: AFP_LAB_COLORS.focus },
+    "&.Mui-error .MuiOutlinedInput-notchedOutline, &.Mui-error:hover .MuiOutlinedInput-notchedOutline, &.Mui-error.Mui-focused .MuiOutlinedInput-notchedOutline": {
+      borderColor: AFP_LAB_COLORS.error,
     },
-    "&:hover .MuiOutlinedInput-notchedOutline": {
-      borderColor: AFP_LAB_COLORS.inputHover,
-    },
-    "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-      borderColor: AFP_LAB_COLORS.focus,
-    },
-    "&.Mui-error .MuiOutlinedInput-notchedOutline, &.Mui-error:hover .MuiOutlinedInput-notchedOutline, &.Mui-error.Mui-focused .MuiOutlinedInput-notchedOutline":
-      {
-        borderColor: AFP_LAB_COLORS.error,
-      },
     "&.Mui-disabled": { bgcolor: "#f8fafc" },
   },
-  "& .MuiOutlinedInput-input:not(textarea)": {
-    py: "8px",
-    px: "12px",
-    fontSize: "0.78rem",
-  },
+  "& .MuiOutlinedInput-input:not(textarea)": { py: "8px", px: "12px", fontSize: "0.78rem" },
   "& input::placeholder": { color: "#94a3b8", opacity: 1 },
-  "& .MuiFormHelperText-root": {
-    m: 0,
-    mt: "4px",
-    fontSize: "0.75rem",
-    lineHeight: 1.5,
-    overflowWrap: "anywhere",
-  },
+  "& .MuiFormHelperText-root": { m: 0, mt: "4px", fontSize: "0.75rem", lineHeight: 1.5, overflowWrap: "anywhere" },
 } satisfies SxProps<Theme>;
 
 export const AFP_LAB_BUTTON_SX = {
@@ -87,4 +70,38 @@ export const AFP_LAB_BUTTON_SX = {
   fontSize: "0.85rem",
   fontWeight: 700,
   textTransform: "none",
+} satisfies SxProps<Theme>;
+
+/** Presentation-only tokens from AFP_Laboratory_Module.svg.
+ *  Do not replace AFP_LAB_COLORS used by YesNoField: its design is unchanged.
+ */
+export const AFP_LAB_REFERENCE_COLORS = {
+  page: "#F5F7FA",
+  heading: "#1F2937",
+  body: "#334155",
+  muted: "#475569",
+  blue: "#1565C0",
+  badgeBackground: "#E3F2FD",
+  border: "#DCE3EA",
+  divider: "#E5E7EB",
+  inputBorder: "#BCCBDD",
+  paper: "#FFFFFF",
+} as const;
+
+export const AFP_LAB_SPECIMEN_CARD_SX = {
+  bgcolor: AFP_LAB_REFERENCE_COLORS.paper,
+  border: `1px solid ${AFP_LAB_REFERENCE_COLORS.border}`,
+  borderRadius: "12px",
+  boxShadow: "none",
+  p: { xs: "16px", sm: "20px", md: "24px" },
+  minWidth: 0,
+  height: "100%",
+} satisfies SxProps<Theme>;
+
+export const AFP_LAB_TWO_COLUMN_GRID_SX = {
+  display: "grid",
+  gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" },
+  gap: { xs: "16px", md: "20px" },
+  alignItems: "stretch",
+  minWidth: 0,
 } satisfies SxProps<Theme>;

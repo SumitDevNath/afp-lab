@@ -10,55 +10,28 @@ export interface ReadOnlyFieldProps {
   value: string | null | undefined;
   type?: "text" | "date";
   inlineLabel?: boolean;
+  required?: boolean;
+  error?: string | undefined;
+  // When supplied, the inherited input becomes editable in the standalone demo.
   onChange?: ((value: string) => void) | undefined;
 }
 
 function ignoreChange(): void {}
 
-export default function ReadOnlyField({
-  id,
-  label,
-  value,
-  type = "text",
-  inlineLabel = false,
-  onChange,
-}: ReadOnlyFieldProps) {
+export default function ReadOnlyField({ id, label, value, type = "text", inlineLabel = false, required = false, error, onChange }: ReadOnlyFieldProps) {
   const generatedId = useId();
   const fieldId = id ?? `inherited-${generatedId}`;
   const readOnly = onChange === undefined;
   const displayValue = value ?? "";
-  const placeholder =
-    readOnly && !displayValue.trim()
-      ? INHERITED_INFORMATION_UNAVAILABLE
-      : undefined;
+  const placeholder = readOnly && !displayValue.trim() ? INHERITED_INFORMATION_UNAVAILABLE : undefined;
   return (
-    <Box
-      sx={{
-        minWidth: 0,
-        width: "100%",
-        "& .MuiOutlinedInput-root.Mui-readOnly": { bgcolor: "#f8fafc" },
-      }}
-    >
+    <Box sx={{ minWidth: 0, width: "100%", "& .MuiOutlinedInput-root.Mui-readOnly": { bgcolor: "#f8fafc" } }}>
       {type === "date" ? (
-        <DateField
-          id={fieldId}
-          label={label}
-          value={displayValue}
-          onChange={onChange ?? ignoreChange}
-          readOnly={readOnly}
-          noFuture
-          {...(placeholder !== undefined ? { placeholder } : {})}
-        />
+        <DateField id={fieldId} label={label} value={displayValue} onChange={onChange ?? ignoreChange} readOnly={readOnly} noFuture inlineLabel={inlineLabel} required={required} error={error}
+          {...(placeholder !== undefined ? { placeholder } : {})} />
       ) : (
-        <TextInputField
-          id={fieldId}
-          label={label}
-          value={displayValue}
-          onChange={onChange ?? ignoreChange}
-          readOnly={readOnly}
-          placeholder={placeholder}
-          inlineLabel={inlineLabel}
-        />
+        <TextInputField id={fieldId} label={label} value={displayValue} onChange={onChange ?? ignoreChange} readOnly={readOnly}
+          placeholder={placeholder} inlineLabel={inlineLabel} required={required} error={error} />
       )}
     </Box>
   );

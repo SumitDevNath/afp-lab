@@ -1,32 +1,14 @@
-import {
-  Alert,
-  Box,
-  Divider,
-  Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Typography,
-} from "@mui/material";
-import { useTheme } from "@mui/material/styles";
-import useMediaQuery from "@mui/material/useMediaQuery";
-import BiotechOutlinedIcon from "@mui/icons-material/BiotechOutlined";
-
+import { Alert, Box, Paper, Stack } from "@mui/material";
+import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import SectionCard from "../components/SectionCard";
-import ReadOnlyField from "../components/ReadOnlyField";
 import SpecimenHeader from "../components/SpecimenHeader";
+import ReadOnlyField from "../components/ReadOnlyField";
 import DateField from "../fields/DateField";
 import { useAFPLabForm } from "../hooks/useAFPLabForm";
-import {
-  AFP_LAB_SECTION_TITLES,
-  SPECIMENS,
-  SPECIMEN_FIELD_LABELS,
-} from "../constants/afpLabConstants";
-import { isAFPLabFieldConfiguredRequired } from "../constants/fieldRequirements";
-import type { SpecimenKey, SpecimenFieldPath } from "../types/afpLab.types";
+import { AFP_LAB_SECTION_TITLES, SPECIMENS, SPECIMEN_FIELD_LABELS } from "../constants/afpLabConstants";
+import { isAFPLabFieldRequired } from "../utils/fieldApplicability";
+import { AFP_LAB_REFERENCE_COLORS as C, AFP_LAB_SPECIMEN_CARD_SX, AFP_LAB_TWO_COLUMN_GRID_SX } from "../constants/afpLabStyles";
+import type { SpecimenKey, SpecimenFieldPath, InheritedSpecimenFieldPath } from "../types/afpLab.types";
 
 const INHERITED_DATE_FIELDS = [
   { key: "dateCollected", label: "Date collected" },
@@ -34,238 +16,102 @@ const INHERITED_DATE_FIELDS = [
 ] as const;
 
 export default function StoolSpecimenSection() {
-  const theme = useTheme();
-  const isDesktop = useMediaQuery(theme.breakpoints.up("md"));
   const {
-    inheritedData,
-    formData,
-    errors,
-    fieldRequirements,
-    readOnly,
-    updateSpecimenField,
-    canEditInherited,
-    updateInheritedSpecimenField,
+    inheritedData, formData, errors, fieldRequirements, readOnly,
+    updateSpecimenField, canEditInherited, updateInheritedSpecimenField,
   } = useAFPLabForm();
-  const hasUnavailableSpecimen = SPECIMENS.some(
-    ({ key }) => !inheritedData.specimens[key].available,
-  );
+  const hasUnavailableSpecimen = SPECIMENS.some(({ key }) => !inheritedData.specimens[key].available);
 
-  function renderInheritedDateField(
-    specimenKey: SpecimenKey,
-    field: (typeof INHERITED_DATE_FIELDS)[number],
-  ) {
-    return (
-      <ReadOnlyField
-        id={`inherited.specimens.${specimenKey}.${field.key}`}
-        label={field.label}
-        type="date"
-        value={inheritedData.specimens[specimenKey][field.key]}
-        onChange={
-          canEditInherited && inheritedData.specimens[specimenKey].available
-            ? (value) =>
-                updateInheritedSpecimenField(specimenKey, field.key, value)
-            : undefined
-        }
-      />
-    );
-  }
+  function renderStep(key: SpecimenKey, specimenLabel: string, index: number) {
+    const inheritedSpecimen = inheritedData.specimens[key];
+    const isLast = index === 2;
+    const path: SpecimenFieldPath = `specimens.${key}.dateReceived`;
+    const required = isAFPLabFieldRequired(path, inheritedData, fieldRequirements);
 
-  function renderReceivingDateField(
-    specimenKey: SpecimenKey,
-    specimenLabel: string,
-  ) {
-    const inheritedSpecimen = inheritedData.specimens[specimenKey];
-    const specimen = formData.specimens[specimenKey];
-    const fieldPath: SpecimenFieldPath = `specimens.${specimenKey}.dateReceived`;
-    const available = inheritedSpecimen.available;
-    const required =
-      available &&
-      isAFPLabFieldConfiguredRequired(fieldPath, fieldRequirements);
-    return (
-      <DateField
-        id={fieldPath}
-        label={`${SPECIMEN_FIELD_LABELS.dateReceived} — ${specimenLabel}`}
-        value={available ? specimen.dateReceived : ""}
-        onChange={(value) =>
-          updateSpecimenField(specimenKey, "dateReceived", value)
-        }
-        required={required}
-        disabled={!available}
-        readOnly={readOnly}
-        noFuture
-        error={available ? errors[fieldPath] : undefined}
-      />
-    );
-  }
-
-  function renderDesktopLayout() {
-    return (
-      <TableContainer
-        sx={{
-          border: 1,
-          borderColor: "divider",
-          borderRadius: 1.5,
-          overflowX: "auto",
-        }}
-      >
-        <Table
-          size="small"
-          aria-label="Stool specimen collection information"
-          sx={{
-            tableLayout: "fixed",
-            width: "100%",
-            "& .MuiTableCell-root": {
-              px: 2,
-              py: 1.5,
-              verticalAlign: "middle",
-              borderColor: "divider",
-              overflowWrap: "anywhere",
-            },
-            "& .MuiTableBody-root .MuiTableRow-root:last-child .MuiTableCell-root":
-              { borderBottom: 0 },
-          }}
-        >
-          <TableHead>
-            <TableRow>
-              <TableCell
-                scope="col"
-                sx={{
-                  width: "28%",
-                  bgcolor: "background.default",
-                  fontWeight: 600,
-                }}
-              >
-                Specimen Information
-              </TableCell>
-              {SPECIMENS.map(({ key, label }) => (
-                <TableCell
-                  key={key}
-                  scope="col"
-                  sx={{ width: "36%", bgcolor: "background.default" }}
-                >
-                  <SpecimenHeader
-                    label={label}
-                    specimen={inheritedData.specimens[key]}
-                    specimenIdFieldId={`inherited.specimens.${key}.specimenId`}
-                    onSpecimenIdChange={
-                      canEditInherited
-                        ? (value) =>
-                            updateInheritedSpecimenField(
-                              key,
-                              "specimenId",
-                              value,
-                            )
-                        : undefined
-                    }
-                  />
-                </TableCell>
-              ))}
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {INHERITED_DATE_FIELDS.map((field) => (
-              <TableRow key={field.key}>
-                <TableCell component="th" scope="row" sx={{ fontWeight: 500 }}>
-                  <Stack spacing={0.25}>
-                    <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                      {field.label}
-                    </Typography>
-                  </Stack>
-                </TableCell>
-                {SPECIMENS.map(({ key }) => (
-                  <TableCell key={key}>
-                    {renderInheritedDateField(key, field)}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-            <TableRow sx={{ bgcolor: "action.hover" }}>
-              <TableCell component="th" scope="row">
-                <Stack spacing={0.25}>
-                  <Typography
-                    variant="body2"
-                    sx={{ fontWeight: 600, color: "primary.main" }}
-                  >
-                    {SPECIMEN_FIELD_LABELS.dateReceived}
-                  </Typography>
-                </Stack>
-              </TableCell>
-              {SPECIMENS.map(({ key, label }) => (
-                <TableCell key={key} sx={{ verticalAlign: "top !important" }}>
-                  {renderReceivingDateField(key, label)}
-                </TableCell>
-              ))}
-            </TableRow>
-          </TableBody>
-        </Table>
-      </TableContainer>
-    );
-  }
-
-  function renderMobileLayout() {
     return (
       <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: {
-            xs: "minmax(0, 1fr)",
-            sm: "repeat(2, minmax(0, 1fr))",
-          },
-          gap: 2,
-        }}
+        key={index}
+        sx={{ display: "grid", gridTemplateColumns: "26px minmax(0,1fr)", gap: "13px", minWidth: 0 }}
       >
-        {SPECIMENS.map(({ key, label }) => (
+        <Box sx={{ position: "relative", display: "flex", justifyContent: "center", pt: "22px" }}>
+          {!isLast && (
+            <Box aria-hidden="true" sx={{ position: "absolute", top: "45px", bottom: "-13px", width: "1px", bgcolor: C.border }} />
+          )}
           <Box
-            key={key}
+            aria-hidden="true"
             sx={{
-              border: 1,
-              borderColor: "divider",
-              borderRadius: 1.5,
-              p: 1.5,
-              minWidth: 0,
+              position: "relative", zIndex: 1, width: 24, height: 24,
+              borderRadius: "50%", display: "grid", placeItems: "center",
+              bgcolor: C.badgeBackground, color: C.blue,
+              fontSize: "12px", fontWeight: 700,
             }}
           >
-            <Stack spacing={2}>
-              <SpecimenHeader
-                label={label}
-                specimen={inheritedData.specimens[key]}
-                specimenIdFieldId={`inherited.specimens.${key}.specimenId`}
-                onSpecimenIdChange={
-                  canEditInherited
-                    ? (value) =>
-                        updateInheritedSpecimenField(key, "specimenId", value)
-                    : undefined
-                }
-              />
-              {INHERITED_DATE_FIELDS.map((field) => (
-                <Box key={field.key}>
-                  {renderInheritedDateField(key, field)}
-                </Box>
-              ))}
-              <Divider />
-              {renderReceivingDateField(key, label)}
-            </Stack>
+            {index + 1}
           </Box>
-        ))}
+        </Box>
+        <Box sx={{ minWidth: 0, pb: isLast ? 0 : "18px" }}>
+          {index < 2 ? (
+            <ReadOnlyField
+              id={`inherited.specimens.${key}.${INHERITED_DATE_FIELDS[index]!.key}`}
+              label={INHERITED_DATE_FIELDS[index]!.label}
+              type="date"
+              value={inheritedSpecimen[INHERITED_DATE_FIELDS[index]!.key]}
+              required={isAFPLabFieldRequired(
+                `inherited.specimens.${key}.${INHERITED_DATE_FIELDS[index]!.key}` as InheritedSpecimenFieldPath,
+                inheritedData, fieldRequirements,
+              )}
+              error={errors[`inherited.specimens.${key}.${INHERITED_DATE_FIELDS[index]!.key}`]}
+              onChange={canEditInherited && inheritedSpecimen.available
+                ? (value) => updateInheritedSpecimenField(key, INHERITED_DATE_FIELDS[index]!.key, value)
+                : undefined}
+            />
+          ) : (
+            <DateField
+              id={path}
+              label={SPECIMEN_FIELD_LABELS.dateReceived}
+              ariaLabel={`${SPECIMEN_FIELD_LABELS.dateReceived} — ${specimenLabel}`}
+              value={inheritedSpecimen.available ? formData.specimens[key].dateReceived : ""}
+              onChange={(value) => updateSpecimenField(key, "dateReceived", value)}
+              required={required}
+              disabled={!inheritedSpecimen.available}
+              readOnly={readOnly}
+              noFuture
+              error={inheritedSpecimen.available ? errors[path] : undefined}
+            />
+          )}
+        </Box>
       </Box>
     );
   }
 
   return (
     <SectionCard
+      icon={<Inventory2OutlinedIcon />}
       title={AFP_LAB_SECTION_TITLES.stoolSpecimen}
-      subtitle="Specimen collection, transportation and laboratory receiving"
-      icon={<BiotechOutlinedIcon />}
     >
-      <Stack spacing={2}>
-        {isDesktop ? renderDesktopLayout() : renderMobileLayout()}
-        {hasUnavailableSpecimen && (
-          <Alert severity="info">
-            One or more specimen records are unavailable. Laboratory receiving
-            inputs for unavailable specimens are disabled.
-          </Alert>
-        )}
-      </Stack>
+      <Box sx={AFP_LAB_TWO_COLUMN_GRID_SX}>
+        {SPECIMENS.map(({ key, label, number }) => (
+          <Paper key={key} variant="outlined" aria-label={`${label} collection card`} sx={AFP_LAB_SPECIMEN_CARD_SX}>
+            <SpecimenHeader
+              label={label}
+              specimenNumber={number}
+              specimen={inheritedData.specimens[key]}
+              specimenIdFieldId={`inherited.specimens.${key}.specimenId`}
+              onSpecimenIdChange={canEditInherited
+                ? (value) => updateInheritedSpecimenField(key, "specimenId", value)
+                : undefined}
+            />
+            <Stack spacing={0} sx={{ minWidth: 0 }}>
+              {[0, 1, 2].map((index) => renderStep(key, label, index))}
+            </Stack>
+          </Paper>
+        ))}
+      </Box>
+      {hasUnavailableSpecimen && (
+        <Alert severity="info" sx={{ mt: 2 }}>
+          One or more specimen records are unavailable. Laboratory receiving inputs for unavailable specimens are disabled.
+        </Alert>
+      )}
     </SectionCard>
   );
 }

@@ -1,9 +1,5 @@
 import { Box, Paper, Typography } from "@mui/material";
-import type {
-  AFPLabFormData,
-  AFPLabInheritedData,
-  SpecimenKey,
-} from "../types/afpLab.types";
+import type { AFPLabFormData, AFPLabInheritedData, SpecimenKey } from "../types/afpLab.types";
 import { AFP_LAB_COLORS } from "../constants/afpLabStyles";
 
 export interface JsonPreviewProps {
@@ -11,6 +7,11 @@ export interface JsonPreviewProps {
   inheritedData: AFPLabInheritedData;
 }
 
+/**
+ * The live preview is for on-screen form state, not for API submission.
+ * It intentionally contains all applicable editable inputs, including
+ * specimen management fields that are excluded from the submitted payload.
+ */
 export function getLiveAFPLabValues(
   formData: AFPLabFormData,
   inheritedData: AFPLabInheritedData,
@@ -39,15 +40,9 @@ export function getLiveAFPLabValues(
   };
 }
 
-export default function JsonPreview({
-  formData,
-  inheritedData,
-}: JsonPreviewProps) {
-  const json = JSON.stringify(
-    getLiveAFPLabValues(formData, inheritedData),
-    null,
-    2,
-  );
+/** Always visible below the form; updates immediately on any controlled change. */
+export default function JsonPreview({ formData, inheritedData }: JsonPreviewProps) {
+  const json = JSON.stringify(getLiveAFPLabValues(formData, inheritedData), null, 2);
 
   return (
     <Paper
@@ -63,12 +58,7 @@ export default function JsonPreview({
     >
       <Typography
         component="h2"
-        sx={{
-          color: AFP_LAB_COLORS.navy,
-          fontSize: "0.95rem",
-          fontWeight: 700,
-          mb: 2,
-        }}
+        sx={{ color: AFP_LAB_COLORS.navy, fontSize: "0.95rem", fontWeight: 700, mb: 2 }}
       >
         JSON Preview
       </Typography>
@@ -77,18 +67,13 @@ export default function JsonPreview({
         tabIndex={0}
         aria-label="Live form JSON values"
         sx={{
-          m: 0,
-          p: 2,
-          bgcolor: "#0f172a",
-          color: "#e2e8f0",
+          m: 0, p: 2,
+          bgcolor: "#0f172a", color: "#e2e8f0",
           borderRadius: "8px",
           fontFamily: "Consolas, 'Courier New', monospace",
-          fontSize: "0.72rem",
-          lineHeight: 1.55,
-          maxHeight: 600,
-          overflow: "auto",
-          whiteSpace: "pre-wrap",
-          overflowWrap: "anywhere",
+          fontSize: "0.72rem", lineHeight: 1.55,
+          maxHeight: 600, overflow: "auto",
+          whiteSpace: "pre-wrap", overflowWrap: "anywhere",
           userSelect: "text",
         }}
       >

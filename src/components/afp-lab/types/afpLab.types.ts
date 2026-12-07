@@ -51,7 +51,12 @@ export type SpecimenConditionField = "cold" | "moist" | "sufficientQuantity" | "
 export type ReceivingPersonnelField = keyof SpecimenReceivingPersonnel;
 export type SpecimenFieldPath = `specimens.${SpecimenKey}.${SpecimenField}`;
 export type ReceivingPersonnelFieldPath = `receivedBy.${ReceivingPersonnelField}`;
-export type AFPLabFieldPath = SpecimenFieldPath | ReceivingPersonnelFieldPath;
+export type InheritedSpecimenFieldPath =
+  `inherited.specimens.${SpecimenKey}.${"specimenId" | "dateCollected" | "dateSentToNPML"}`;
+export type InheritedDeliveringFieldPath =
+  `inherited.deliveredBy.${keyof SpecimenDeliveringPersonnel}`;
+export type AFPLabFieldPath =
+  SpecimenFieldPath | ReceivingPersonnelFieldPath | InheritedSpecimenFieldPath | InheritedDeliveringFieldPath;
 export type AFPLabFormErrors = Partial<Record<AFPLabFieldPath, string>>;
 export interface AFPLabFieldRequirement { required: boolean; }
-export type AFPLabFieldRequirements = Readonly<Record<AFPLabFieldPath, Readonly<AFPLabFieldRequirement>>>;
+export type AFPLabFieldRequirements = Readonly<Partial<Record<AFPLabFieldPath, Readonly<AFPLabFieldRequirement>>>>;

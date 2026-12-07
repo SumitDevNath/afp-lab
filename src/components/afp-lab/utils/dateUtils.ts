@@ -17,11 +17,8 @@ export function parseDisplayDate(value: string): Date | null {
   const date = new Date(0);
   date.setHours(12, 0, 0, 0);
   date.setFullYear(year, month - 1, day);
-  return date.getFullYear() === year &&
-    date.getMonth() === month - 1 &&
-    date.getDate() === day
-    ? date
-    : null;
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day
+    ? date : null;
 }
 
 export function isValidCalendarDate(value: string): boolean {
@@ -33,18 +30,11 @@ export const parseDate = parseDisplayDate;
 export const isValidDate = isValidCalendarDate;
 
 function localDayKey(date: Date): number {
-  return (
-    date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate()
-  );
+  return date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
 }
 
 export function formatDate(date: Date): string {
-  if (
-    !Number.isFinite(date.getTime()) ||
-    date.getFullYear() < 1 ||
-    date.getFullYear() > 9999
-  )
-    return "";
+  if (!Number.isFinite(date.getTime()) || date.getFullYear() < 1 || date.getFullYear() > 9999) return "";
   const parts = {
     DD: String(date.getDate()).padStart(2, "0"),
     MM: String(date.getMonth() + 1).padStart(2, "0"),
@@ -61,11 +51,7 @@ export function isFutureDate(value: string): boolean {
 export function isDateBefore(firstDate: string, secondDate: string): boolean {
   const first = parseDisplayDate(firstDate);
   const second = parseDisplayDate(secondDate);
-  return (
-    first !== null &&
-    second !== null &&
-    localDayKey(first) < localDayKey(second)
-  );
+  return first !== null && second !== null && localDayKey(first) < localDayKey(second);
 }
 
 export function convertNativeDateToDisplay(value: string): string {

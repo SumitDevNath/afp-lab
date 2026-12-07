@@ -5,6 +5,7 @@ export { useAFPLabForm } from "./hooks/useAFPLabForm";
 export { default as SectionCard } from "./components/SectionCard";
 export { default as ReadOnlyField } from "./components/ReadOnlyField";
 export { default as SpecimenHeader } from "./components/SpecimenHeader";
+export { default as SpecimenGuidelines } from "./components/SpecimenGuidelines";
 export { default as FormActions } from "./components/FormActions";
 export { default as JsonPreview } from "./components/JsonPreview";
 export { default as ValidationSummary } from "./components/ValidationSummary";
