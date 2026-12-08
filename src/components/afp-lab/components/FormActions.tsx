@@ -11,7 +11,7 @@ export default function FormActions({ readOnly }: FormActionsProps) {
   return (
     <Box sx={{
       display: "flex", justifyContent: "flex-end", alignItems: "center",
-      pt: "18px", mt: "4px", borderTop: `1px solid ${C.divider}`,
+      pt: "15px", mt: "3px", borderTop: `1px solid ${C.divider}`,
     }}>
       <Button
         type="submit"

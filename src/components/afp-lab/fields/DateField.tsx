@@ -58,6 +58,7 @@ export default function DateField({
       ...(inlineLabel ? {
         display: "grid", gridTemplateColumns: "minmax(0, 25%) minmax(0, 1fr)",
         alignItems: "center", columnGap: "8px",
+        "@container (max-width: 380px)": { gridTemplateColumns: "minmax(0, 1fr)", rowGap: "4px" },
       } : {}),
     }}>
       <Typography component="label" htmlFor={id} sx={{

@@ -50,7 +50,7 @@ export default function JsonPreview({ formData, inheritedData }: JsonPreviewProp
       variant="outlined"
       aria-label="Laboratory live JSON preview"
       sx={{
-        p: { xs: "16px", sm: "20px", md: "24px" },
+        p: { xs: "14px", sm: "16px", md: "20px" },
         borderRadius: "12px",
         borderColor: AFP_LAB_COLORS.cardBorder,
         minWidth: 0,

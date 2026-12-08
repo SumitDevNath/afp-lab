@@ -12,8 +12,8 @@ import type { SpecimenKey, SpecimenConditionField, SpecimenFieldPath } from "../
 
 const ASSESSMENT_TILE_SX = {
   minWidth: 0,
-  minHeight: "118px",
-  p: { xs: "14px", sm: "16px" },
+  minHeight: "104px",
+  p: { xs: "12px", sm: "14px" },
   bgcolor: "#FFFFFF",
   border: "1px solid #CFE0F3",
   borderRadius: "12px",
@@ -62,7 +62,7 @@ export default function SpecimenConditionSection() {
     const available = inheritedData.specimens[key].available;
 
     return (
-      <Box sx={{ ...ASSESSMENT_TILE_SX, minHeight: "156px", "& label": { color: "#182234", fontSize: "14px", fontWeight: 700, mb: "12px" } }}>
+      <Box sx={{ ...ASSESSMENT_TILE_SX, minHeight: "140px", "& label": { color: "#182234", fontSize: "14px", fontWeight: 700, mb: "10px" } }}>
         <TextInputField
           id={path}
           label="Result"
@@ -85,7 +85,7 @@ export default function SpecimenConditionSection() {
         {SPECIMENS.map(({ key, label, number }) => (
           <Paper key={key} variant="outlined" aria-label={`${label} condition card`} sx={AFP_LAB_SPECIMEN_CARD_SX}>
             <SpecimenHeader label={label} specimenNumber={number} specimen={inheritedData.specimens[key]} showSpecimenId={false} />
-            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))" }, gap: "12px", minWidth: 0 }}>
+            <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))", gap: "10px", minWidth: 0 }}>
               {SPECIMEN_CONDITION_FIELDS.map(({ key: field, label: fieldLabel }) =>
                 renderConditionField(key, label, field, fieldLabel))}
               <Box sx={{ gridColumn: "1 / -1", minWidth: 0, mt: "4px" }}>

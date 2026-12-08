@@ -24,11 +24,12 @@ export const AFP_LAB_PAGE_SX = {
   lineHeight: 1.5,
   mx: "auto",
   width: "100%",
-  maxWidth: "1400px",
+  // The page fills its NDSS host container, capped at 80% of the 1440px reference.
+  maxWidth: "1152px",
   px: "12px",
-  py: "24px",
-  "@media (min-width: 640px)": { px: "24px" },
-  "@media (min-width: 1024px)": { py: "32px" },
+  py: "20px",
+  "@media (min-width: 640px)": { px: "20px" },
+  "@media (min-width: 1024px)": { py: "26px" },
 } satisfies SxProps<Theme>;
 
 export const AFP_LAB_FIELD_LABEL_SX = {
@@ -93,15 +94,18 @@ export const AFP_LAB_SPECIMEN_CARD_SX = {
   border: `1px solid ${AFP_LAB_REFERENCE_COLORS.border}`,
   borderRadius: "12px",
   boxShadow: "none",
-  p: { xs: "16px", sm: "20px", md: "24px" },
+  p: { xs: "14px", sm: "16px", md: "20px" },
   minWidth: 0,
+  // Responsive card-local labels when mounted inside a narrow NDSS panel.
+  containerType: "inline-size",
   height: "100%",
 } satisfies SxProps<Theme>;
 
 export const AFP_LAB_TWO_COLUMN_GRID_SX = {
   display: "grid",
-  gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" },
-  gap: { xs: "16px", md: "20px" },
+  // Prevent two specimen cards being squeezed by a host-portal sidebar.
+  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 430px), 1fr))",
+  gap: { xs: "13px", md: "16px" },
   alignItems: "stretch",
   minWidth: 0,
 } satisfies SxProps<Theme>;

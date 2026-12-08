@@ -31,7 +31,7 @@ export default function StoolSpecimenSection() {
     return (
       <Box
         key={index}
-        sx={{ display: "grid", gridTemplateColumns: "26px minmax(0,1fr)", gap: "13px", minWidth: 0 }}
+        sx={{ display: "grid", gridTemplateColumns: "26px minmax(0,1fr)", gap: "11px", minWidth: 0 }}
       >
         <Box sx={{ position: "relative", display: "flex", justifyContent: "center", pt: "22px" }}>
           {!isLast && (
@@ -49,7 +49,7 @@ export default function StoolSpecimenSection() {
             {index + 1}
           </Box>
         </Box>
-        <Box sx={{ minWidth: 0, pb: isLast ? 0 : "18px" }}>
+        <Box sx={{ minWidth: 0, pb: isLast ? 0 : "15px" }}>
           {index < 2 ? (
             <ReadOnlyField
               id={`inherited.specimens.${key}.${INHERITED_DATE_FIELDS[index]!.key}`}

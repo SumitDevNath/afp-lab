@@ -22,14 +22,14 @@ export default function SectionCard({
     <Box component="section" aria-labelledby={titleId} sx={{ minWidth: 0 }}>
       <Stack
         direction="row"
-        spacing={1.5}
-        sx={{ alignItems: "center", mb: "12px", minWidth: 0 }}
+        spacing={1.25}
+        sx={{ alignItems: "center", mb: "10px", minWidth: 0 }}
       >
         {icon && (
           <Box
             aria-hidden="true"
             sx={{
-              width: 36, height: 36, flexShrink: 0,
+              width: 34, height: 34, flexShrink: 0,
               borderRadius: "8px", display: "grid", placeItems: "center",
               bgcolor: AFP_LAB_REFERENCE_COLORS.badgeBackground,
               color: AFP_LAB_REFERENCE_COLORS.blue,

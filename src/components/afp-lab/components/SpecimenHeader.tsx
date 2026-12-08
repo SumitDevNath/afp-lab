@@ -20,7 +20,7 @@ export default function SpecimenHeader({
   onSpecimenIdChange,
 }: SpecimenHeaderProps) {
   return (
-    <Box sx={{ minWidth: 0, borderBottom: `1px solid ${C.divider}`, pb: 1.5, mb: 2 }}>
+    <Box sx={{ minWidth: 0, borderBottom: `1px solid ${C.divider}`, pb: 1.25, mb: 1.6 }}>
       <Stack
         direction={{ xs: "column", sm: "row" }}
         spacing={{ xs: 1, sm: 1.5 }}

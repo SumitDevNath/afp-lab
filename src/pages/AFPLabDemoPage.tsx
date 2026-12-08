@@ -69,28 +69,28 @@ export default function AFPLabDemoPage() {
   }
 
   return (
-    <Box component="main" sx={{ ...AFP_LAB_PAGE_SX, maxWidth: "1440px", bgcolor: C.page }}>
+    <Box component="main" sx={{ ...AFP_LAB_PAGE_SX, bgcolor: C.page }}>
       <Box component="form" noValidate onSubmit={(event) => { event.preventDefault(); handleSubmit(); }}>
-        <Stack spacing={{ xs: "20px", md: "28px" }}>
+        <Stack spacing={{ xs: "16px", md: "22px" }}>
           <Stack
             direction="row" spacing={2}
             sx={{ alignItems: "flex-start", justifyContent: "space-between", gap: 1.5 }}
           >
             <Stack direction="row" spacing={2} sx={{ alignItems: "flex-start", minWidth: 0 }}>
               <Box sx={{
-                width: 52, height: 52, flexShrink: 0, borderRadius: "12px",
+                width: 46, height: 46, flexShrink: 0, borderRadius: "12px",
                 display: "grid", placeItems: "center", bgcolor: C.badgeBackground,
               }}>
-                <BiotechOutlinedIcon sx={{ color: C.blue, fontSize: 26 }} aria-hidden="true" />
+                <BiotechOutlinedIcon sx={{ color: C.blue, fontSize: 24 }} aria-hidden="true" />
               </Box>
               <Box sx={{ minWidth: 0 }}>
-                <Typography component="h1" sx={{ m: 0, fontSize: { xs: "21px", sm: "26px" }, lineHeight: 1.25, fontWeight: 700, color: C.heading }}>
+                <Typography component="h1" sx={{ m: 0, fontSize: { xs: "20px", sm: "24px" }, lineHeight: 1.25, fontWeight: 700, color: C.heading }}>
                   {AFP_LAB_TITLE}
                 </Typography>
                 <Typography sx={{ mt: 0.5, color: C.muted, fontSize: "14px" }}>
                   Acute Flaccid Paralysis
                 </Typography>
-                <Typography sx={{ mt: 2, color: C.muted, fontSize: "13px" }}>
+                <Typography sx={{ mt: 1.5, color: C.muted, fontSize: "13px" }}>
                   Specimen receiving, condition assessment and laboratory results
                 </Typography>
               </Box>
@@ -116,7 +116,7 @@ export default function AFPLabDemoPage() {
           <FormActions readOnly={readOnly} />
         </Stack>
       </Box>
-      <Box sx={{ mt: "22px" }}>
+      <Box sx={{ mt: "18px" }}>
         <JsonPreview formData={formData} inheritedData={inheritedData} />
       </Box>
     </Box>

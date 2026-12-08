@@ -22,7 +22,7 @@ export default function TextInputField({
   error, helperText, placeholder, multiline = false, minRows = 2, inlineLabel = false,
 }: TextInputFieldProps) {
   return (
-    <Box sx={{ minWidth: 0, width: "100%", ...(inlineLabel ? { display: "grid", gridTemplateColumns: "minmax(0, 25%) minmax(0, 1fr)", alignItems: "center", columnGap: "8px" } : {}) }}>
+    <Box sx={{ minWidth: 0, width: "100%", ...(inlineLabel ? { display: "grid", gridTemplateColumns: "minmax(0, 25%) minmax(0, 1fr)", alignItems: "center", columnGap: "8px", "@container (max-width: 380px)": { gridTemplateColumns: "minmax(0, 1fr)", rowGap: "4px" } } : {}) }}>
       <Typography component="label" htmlFor={id} sx={{ ...AFP_LAB_FIELD_LABEL_SX, ...(inlineLabel ? { mb: 0 } : {}) }}>
         {label}{required && <Box component="span" aria-hidden="true" sx={{ ml: "2px", color: "error.main" }}>*</Box>}
       </Typography>
