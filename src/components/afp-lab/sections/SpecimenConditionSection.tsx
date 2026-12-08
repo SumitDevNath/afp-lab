@@ -1,4 +1,4 @@
-import { Alert, Box, Paper, Stack, Typography } from "@mui/material";
+import { Alert, Box, Paper, Typography } from "@mui/material";
 import ScienceOutlinedIcon from "@mui/icons-material/ScienceOutlined";
 import SectionCard from "../components/SectionCard";
 import SpecimenHeader from "../components/SpecimenHeader";
@@ -7,8 +7,21 @@ import TextInputField from "../fields/TextInputField";
 import { useAFPLabForm } from "../hooks/useAFPLabForm";
 import { AFP_LAB_SECTION_TITLES, SPECIMENS, SPECIMEN_CONDITION_FIELDS } from "../constants/afpLabConstants";
 import { isAFPLabFieldRequired } from "../utils/fieldApplicability";
-import { AFP_LAB_REFERENCE_COLORS as C, AFP_LAB_SPECIMEN_CARD_SX, AFP_LAB_TWO_COLUMN_GRID_SX } from "../constants/afpLabStyles";
+import { AFP_LAB_SPECIMEN_CARD_SX, AFP_LAB_TWO_COLUMN_GRID_SX } from "../constants/afpLabStyles";
 import type { SpecimenKey, SpecimenConditionField, SpecimenFieldPath } from "../types/afpLab.types";
+
+const ASSESSMENT_TILE_SX = {
+  minWidth: 0,
+  minHeight: "118px",
+  p: { xs: "14px", sm: "16px" },
+  bgcolor: "#FFFFFF",
+  border: "1px solid #CFE0F3",
+  borderRadius: "12px",
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "flex-start",
+  justifyContent: "flex-start",
+} as const;
 
 export default function SpecimenConditionSection() {
   const { inheritedData, formData, errors, fieldRequirements, readOnly, updateSpecimenField } = useAFPLabForm();
@@ -20,15 +33,12 @@ export default function SpecimenConditionSection() {
     const required = isAFPLabFieldRequired(path, inheritedData, fieldRequirements);
 
     return (
-      <Box
-        key={field}
-        sx={{
-          display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 1.5,
-          alignItems: "center", minHeight: "42px", minWidth: 0,
-          "& .MuiFormControl-root": { alignItems: "flex-end" },
-        }}
-      >
-        <Typography component="label" htmlFor={path} sx={{ color: C.body, fontSize: "13px", fontWeight: 500, minWidth: 0 }}>
+      <Box key={field} sx={ASSESSMENT_TILE_SX}>
+        <Typography
+          component="label"
+          htmlFor={path}
+          sx={{ color: "#182234", fontSize: { xs: "13px", sm: "14px" }, fontWeight: 700, lineHeight: 1.45, mb: 1.5 }}
+        >
           {label}
           {required && <Box component="span" aria-hidden="true" sx={{ ml: "3px", color: "error.main" }}>*</Box>}
         </Typography>
@@ -50,19 +60,22 @@ export default function SpecimenConditionSection() {
   function renderResultField(key: SpecimenKey) {
     const path: SpecimenFieldPath = `specimens.${key}.result`;
     const available = inheritedData.specimens[key].available;
+
     return (
-      <TextInputField
-        id={path}
-        label="Result"
-        value={available ? formData.specimens[key].result : ""}
-        onChange={(value) => updateSpecimenField(key, "result", value)}
-        required={isAFPLabFieldRequired(path, inheritedData, fieldRequirements)}
-        disabled={!available}
-        readOnly={readOnly}
-        error={available ? errors[path] : undefined}
-        multiline
-        minRows={2}
-      />
+      <Box sx={{ ...ASSESSMENT_TILE_SX, minHeight: "156px", "& label": { color: "#182234", fontSize: "14px", fontWeight: 700, mb: "12px" } }}>
+        <TextInputField
+          id={path}
+          label="Result"
+          value={available ? formData.specimens[key].result : ""}
+          onChange={(value) => updateSpecimenField(key, "result", value)}
+          required={isAFPLabFieldRequired(path, inheritedData, fieldRequirements)}
+          disabled={!available}
+          readOnly={readOnly}
+          error={available ? errors[path] : undefined}
+          multiline
+          minRows={3}
+        />
+      </Box>
     );
   }
 
@@ -72,11 +85,13 @@ export default function SpecimenConditionSection() {
         {SPECIMENS.map(({ key, label, number }) => (
           <Paper key={key} variant="outlined" aria-label={`${label} condition card`} sx={AFP_LAB_SPECIMEN_CARD_SX}>
             <SpecimenHeader label={label} specimenNumber={number} specimen={inheritedData.specimens[key]} showSpecimenId={false} />
-            <Stack spacing="6px" sx={{ mt: "4px", minWidth: 0 }}>
+            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))" }, gap: "12px", minWidth: 0 }}>
               {SPECIMEN_CONDITION_FIELDS.map(({ key: field, label: fieldLabel }) =>
                 renderConditionField(key, label, field, fieldLabel))}
-              <Box sx={{ pt: "10px" }}>{renderResultField(key)}</Box>
-            </Stack>
+              <Box sx={{ gridColumn: "1 / -1", minWidth: 0, mt: "4px" }}>
+                {renderResultField(key)}
+              </Box>
+            </Box>
           </Paper>
         ))}
       </Box>

@@ -1,18 +1,65 @@
+import type { ReactNode } from "react";
 import {
-  Accordion, AccordionDetails, AccordionSummary,
-  Divider, Stack, Typography,
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
+  Box,
+  Stack,
+  Typography,
 } from "@mui/material";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
+import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
 import { AFP_LAB_REFERENCE_COLORS as C } from "../constants/afpLabStyles";
 
-/** Authoritative supplied wording. Do not abbreviate or paraphrase. */
+/** Authoritative supplied wording. Keep all four paragraphs verbatim. */
 export const SPECIMEN_GUIDELINES = [
   "Send completed form with stool samples to the National Polio and Measles Laboratory (NPML), Institute of Public Health, Dhaka and ensure sample/s arrive within 72 hours of collection.If there is no stool sample, send form to EPI HQ, Mohakhali, Dhaka; send copy to Civil Surgeon and SIMO. Keep one copy of this form for later review (e.g. during the 60+ Day Follow-up Exam).",
   "AFP cases to be investigated, and 2 stool samples to be collected as soon as possible. The 2ND stool sample to be collected 24 hours or more after collection of 1ST sample.",
   "Each stool sample must be sufficient in quantity (at least 8 grams, or half an adult thumb, or half the container), sealed in separate containers, labeled with the AFP case name, case ID number, and collection date.",
   "Samples to be maintained COLD in specimen carrier with 4 icepacks at <8°C immediately after collection and until arrival at IPH, Dhaka. Icepacks to be changed every 24 hours.",
 ] as const;
+
+const PANEL_COLOR = "#F2F7FD";
+const PANEL_BORDER = "#CFE0F3";
+const ACCENT = "#1565C0";
+
+interface GuidelineColumnProps {
+  title: string;
+  icon: ReactNode;
+  paragraphs: readonly string[];
+}
+
+/** Matches the supplied Figma reference without rewriting the guideline text. */
+function GuidelineColumn({ title, icon, paragraphs }: GuidelineColumnProps) {
+  return (
+    <Box sx={{ p: { xs: "20px", sm: "24px", lg: "28px" }, minWidth: 0 }}>
+      <Stack direction="row" spacing={1.1} sx={{ alignItems: "center", mb: 2 }}>
+        <Box
+          aria-hidden="true"
+          sx={{ color: ACCENT, display: "flex", alignItems: "center", "& .MuiSvgIcon-root": { fontSize: 20 } }}
+        >
+          {icon}
+        </Box>
+        <Typography component="h3" sx={{ color: ACCENT, fontWeight: 700, fontSize: { xs: "14px", sm: "15px" }, lineHeight: 1.4 }}>
+          {title}
+        </Typography>
+      </Stack>
+
+      <Stack component="ul" spacing={1.55} sx={{ listStyle: "none", m: 0, p: 0 }}>
+        {paragraphs.map((paragraph) => (
+          <Box component="li" key={paragraph} sx={{ display: "grid", gridTemplateColumns: "12px minmax(0, 1fr)", gap: 1.2, alignItems: "start", minWidth: 0 }}>
+            <Box aria-hidden="true" sx={{ width: 6, height: 6, mt: "9px", ml: "2px", borderRadius: "50%", bgcolor: ACCENT }} />
+            <Typography component="p" sx={{ m: 0, color: "#334155", fontSize: { xs: "12.5px", sm: "13px" }, lineHeight: 1.7, overflowWrap: "anywhere" }}>
+              {paragraph}
+            </Typography>
+          </Box>
+        ))}
+      </Stack>
+    </Box>
+  );
+}
 
 export default function SpecimenGuidelines() {
   return (
@@ -34,7 +81,8 @@ export default function SpecimenGuidelines() {
         aria-controls="afp-lab-guideline-content"
         id="afp-lab-guideline-header"
         sx={{
-          minHeight: "58px", px: { xs: "16px", sm: "24px" },
+          minHeight: "58px",
+          px: { xs: "16px", sm: "24px" },
           "&.Mui-expanded": { minHeight: "58px" },
           "& .MuiAccordionSummary-content": { alignItems: "center", my: "12px", gap: "10px" },
           "& .MuiAccordionSummary-content.Mui-expanded": { my: "12px" },
@@ -45,15 +93,38 @@ export default function SpecimenGuidelines() {
           Specimen Collection and Transportation Guidelines
         </Typography>
       </AccordionSummary>
-      <AccordionDetails id="afp-lab-guideline-content" sx={{ px: { xs: "16px", sm: "24px" }, pt: 0, pb: "20px" }}>
-        <Divider sx={{ borderColor: C.divider, mb: 2 }} />
-        <Stack spacing={1.5} sx={{ minWidth: 0 }}>
-          {SPECIMEN_GUIDELINES.map((paragraph) => (
-            <Typography key={paragraph} component="p" sx={{ m: 0, fontSize: "12px", lineHeight: 1.7, color: C.muted }}>
-              {paragraph}
-            </Typography>
-          ))}
-        </Stack>
+
+      <AccordionDetails id="afp-lab-guideline-content" sx={{ px: { xs: "12px", sm: "20px" }, pt: 0, pb: { xs: "12px", sm: "20px" } }}>
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" },
+            bgcolor: PANEL_COLOR,
+            border: `1px solid ${PANEL_BORDER}`,
+            borderRadius: "16px",
+            overflow: "hidden",
+            minWidth: 0,
+          }}
+        >
+          <GuidelineColumn
+            title="Collection & packaging"
+            icon={<Inventory2OutlinedIcon />}
+            paragraphs={SPECIMEN_GUIDELINES.slice(1)}
+          />
+          <Box
+            sx={{
+              minWidth: 0,
+              borderLeft: { xs: 0, md: `1px solid ${PANEL_BORDER}` },
+              borderTop: { xs: `1px solid ${PANEL_BORDER}`, md: 0 },
+            }}
+          >
+            <GuidelineColumn
+              title="Dispatch & reporting"
+              icon={<LocalShippingOutlinedIcon />}
+              paragraphs={SPECIMEN_GUIDELINES.slice(0, 1)}
+            />
+          </Box>
+        </Box>
       </AccordionDetails>
     </Accordion>
   );
