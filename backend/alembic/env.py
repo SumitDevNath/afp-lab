@@ -1,5 +1,5 @@
 
-"""Asynchronous Alembic migrations for AFP Laboratory."""
+"""Alembic async migrations with Windows SelectorEventLoop compatibility."""
 
 import asyncio
 import sys
@@ -11,20 +11,18 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from app.core.config import get_settings
 from app.db.base import Base
 
+import app.models  # noqa: F401 - Registers both tables with Base.metadata
+
 
 config = context.config
 target_metadata = Base.metadata
 
-# Phase 3 will import ORM models to register their metadata.
-
 
 def run_migrations_offline() -> None:
-    url = get_settings().database_url.render_as_string(
-        hide_password=False
-    )
-
     context.configure(
-        url=url,
+        url=get_settings().database_url.render_as_string(
+            hide_password=False,
+        ),
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
