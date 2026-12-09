@@ -4,10 +4,14 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 
 from app.api.routes.health import router as health_router
 from app.api.routes.readiness import router as readiness_router
 from app.db.session import engine
+from app.utils.validation_errors import (
+    handle_request_validation_error,
+)
 
 
 @asynccontextmanager
@@ -32,4 +36,9 @@ app.include_router(
 app.include_router(
     readiness_router,
     prefix="/api/v1",
+)
+
+app.add_exception_handler(
+    RequestValidationError,
+    handle_request_validation_error,
 )
