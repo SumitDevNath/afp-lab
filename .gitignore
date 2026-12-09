@@ -55,3 +55,13 @@ temp/
 *.ntvs*
 *.njsproj
 *.sln
+
+# AFP Laboratory Python backend
+backend/.venv/
+backend/.env
+backend/.env.*
+!backend/.env.example
+backend/**/__pycache__/
+backend/**/*.py[cod]
+backend/.pytest_cache/
+backend/.mypy_cache/
