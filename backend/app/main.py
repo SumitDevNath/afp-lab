@@ -1,5 +1,5 @@
 
-"""FastAPI application with existing health routes and gated report API."""
+"""AFP Laboratory FastAPI application with local security hardening."""
 
 import logging
 from collections.abc import AsyncGenerator
@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+
 from sqlalchemy.exc import (
     DBAPIError,
     IntegrityError,
@@ -18,12 +19,25 @@ from sqlalchemy.exc import (
 
 from app.api.routes.health import router as health_router
 from app.api.routes.readiness import router as readiness_router
-from app.api.routes.laboratory_reports import router as laboratory_router
+from app.api.routes.laboratory_reports import (
+    router as laboratory_router,
+)
 from app.db.session import engine
-from app.utils.validation_errors import handle_request_validation_error
+from app.security.config import get_security_settings
+from app.security.middleware import install_security_middleware
+from app.utils.validation_errors import (
+    handle_request_validation_error,
+)
 
 
 logger = logging.getLogger("afp_lab.api")
+
+security_settings = get_security_settings()
+
+local_docs_enabled = (
+    security_settings.afp_lab_environment == "local"
+    and security_settings.afp_lab_enable_local_dev_api
+)
 
 
 @asynccontextmanager
@@ -38,11 +52,29 @@ app = FastAPI(
     title="AFP Laboratory API",
     version="1.0.0",
     lifespan=lifespan,
+    docs_url="/docs" if local_docs_enabled else None,
+    redoc_url="/redoc" if local_docs_enabled else None,
+    openapi_url=(
+        "/openapi.json" if local_docs_enabled else None
+    ),
+    swagger_ui_oauth2_redirect_url=None,
+    debug=False,
 )
 
-app.include_router(health_router, prefix="/api/v1")
-app.include_router(readiness_router, prefix="/api/v1")
-app.include_router(laboratory_router, prefix="/api/v1")
+app.include_router(
+    health_router,
+    prefix="/api/v1",
+)
+
+app.include_router(
+    readiness_router,
+    prefix="/api/v1",
+)
+
+app.include_router(
+    laboratory_router,
+    prefix="/api/v1",
+)
 
 app.add_exception_handler(
     RequestValidationError,
@@ -60,11 +92,18 @@ def _database_unavailable(exc: SQLAlchemyError) -> bool:
     if exc.connection_invalidated:
         return True
 
-    sqlstate = getattr(exc.orig, "sqlstate", None)
+    sqlstate = getattr(
+        exc.orig,
+        "sqlstate",
+        None,
+    )
 
     return (
         sqlstate is None
-        and isinstance(exc, (OperationalError, InterfaceError))
+        and isinstance(
+            exc,
+            (OperationalError, InterfaceError),
+        )
     ) or (
         isinstance(sqlstate, str)
         and (
@@ -84,7 +123,7 @@ async def database_failure(
     _request: Request,
     exc: SQLAlchemyError,
 ) -> JSONResponse:
-    # Exception strings may contain SQL parameters; do not log them.
+    # Exception text may contain bound values. Never log exc.
     logger.error(
         "Database operation failed: %s",
         type(exc).__name__,
@@ -92,19 +131,26 @@ async def database_failure(
 
     if isinstance(exc, IntegrityError):
         return JSONResponse(
-            409,
-            {"detail": "Laboratory record conflicts with stored data"},
+            status_code=409,
+            content={
+                "detail": "Laboratory record conflicts "
+                "with stored data"
+            },
         )
 
     if _database_unavailable(exc):
         return JSONResponse(
-            503,
-            {"detail": "Database temporarily unavailable"},
+            status_code=503,
+            content={
+                "detail": "Database temporarily unavailable"
+            },
         )
 
     return JSONResponse(
-        500,
-        {"detail": "Unable to process laboratory record"},
+        status_code=500,
+        content={
+            "detail": "Unable to process laboratory record"
+        },
     )
 
 
@@ -119,6 +165,12 @@ async def unexpected_failure(
     )
 
     return JSONResponse(
-        500,
-        {"detail": "Unable to process laboratory request"},
+        status_code=500,
+        content={
+            "detail": "Unable to process laboratory request"
+        },
     )
+
+
+# Security middleware registration must occur before the app starts.
+install_security_middleware(app)

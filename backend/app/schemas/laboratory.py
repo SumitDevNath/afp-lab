@@ -1,5 +1,5 @@
 
-"""Whole-report request/response schemas with independent error accumulation."""
+"""Whole-report schemas with independent security and business validation."""
 
 from datetime import date
 from typing import Any
@@ -12,6 +12,7 @@ from pydantic import (
     ValidationError,
     model_validator,
 )
+
 from pydantic_core import PydanticCustomError
 
 from app.schemas.personnel import (
@@ -24,6 +25,7 @@ from app.schemas.specimen import (
     AFPLabSpecimensInput,
     AFPLabSpecimensResponse,
 )
+from app.security.text import collect_text_issues
 
 
 class AFPLabCreateRequest(BaseModel):
@@ -40,84 +42,107 @@ class AFPLabCreateRequest(BaseModel):
 
     @model_validator(mode="wrap")
     @classmethod
-    def include_missing_conditional_errors(
+    def include_independent_field_errors(
         cls,
         raw: Any,
         handler: Any,
     ) -> Any:
-        """Collect missing applicable fields even when another field is invalid."""
+        """Accumulate independent errors without losing Pydantic errors."""
+
+        original_errors: list[dict[str, Any]] = []
+        validated: Any = None
+
         try:
-            return handler(raw)
+            validated = handler(raw)
+
         except ValidationError as exc:
-            if not isinstance(raw, dict):
-                raise
+            for error in exc.errors():
+                kind = error["type"]
 
-            specimens = raw.get("specimens")
-            if not isinstance(specimens, dict):
-                raise
-
-            existing = exc.errors()
-            locations = {
-                tuple(error["loc"]) for error in existing
-            }
-
-            supplemental: list[dict[str, Any]] = []
-
-            required = {
-                "dateCollected": "Date collected is required.",
-                "dateSentToNPML": "Date Sent to NPML is required.",
-                "dateReceived": "Date received is required.",
-                "cold": "Please select Yes or No.",
-                "moist": "Please select Yes or No.",
-                "sufficientQuantity": "Please select Yes or No.",
-                "leakage": "Please select Yes or No.",
-            }
-
-            for slot in ("specimen1", "specimen2"):
-                item = specimens.get(slot)
-
-                if (
-                    not isinstance(item, dict)
-                    or item.get("available") is not True
-                ):
-                    continue
-
-                for field, message in required.items():
-                    location = ("specimens", slot, field)
-
-                    if (
-                        location not in locations
-                        and item.get(field) in (None, "")
-                    ):
-                        supplemental.append({
-                            "type": PydanticCustomError(
-                                "afp_lab_field_error",
-                                message,
-                            ),
-                            "loc": location,
-                            "input": None,
-                        })
-
-            if not supplemental:
-                raise
-
-            previous: list[dict[str, Any]] = []
-
-            for error in existing:
-                entry = {
-                    "type": error["type"],
+                entry: dict[str, Any] = {
+                    "type": (
+                        PydanticCustomError(
+                            kind,
+                            error["msg"],
+                        )
+                        if kind in {
+                            "afp_lab_field_error",
+                            "afp_lab_form_error",
+                        }
+                        else kind
+                    ),
                     "loc": error["loc"],
                     "input": error.get("input"),
                 }
-                if "ctx" in error:
+
+                if (
+                    "ctx" in error
+                    and kind not in {
+                        "afp_lab_field_error",
+                        "afp_lab_form_error",
+                    }
+                ):
                     entry["ctx"] = error["ctx"]
 
-                previous.append(entry)
+                original_errors.append(entry)
 
+        issues = collect_text_issues(raw)
+
+        if isinstance(raw, dict):
+            specimens = raw.get("specimens")
+
+            if isinstance(specimens, dict):
+                existing_locations = {
+                    tuple(error["loc"])
+                    for error in original_errors + issues
+                }
+
+                required = {
+                    "dateCollected": "Date collected is required.",
+                    "dateSentToNPML": "Date Sent to NPML is required.",
+                    "dateReceived": "Date received is required.",
+                    "cold": "Please select Yes or No.",
+                    "moist": "Please select Yes or No.",
+                    "sufficientQuantity": "Please select Yes or No.",
+                    "leakage": "Please select Yes or No.",
+                }
+
+                for slot in ("specimen1", "specimen2"):
+                    item = specimens.get(slot)
+
+                    if (
+                        not isinstance(item, dict)
+                        or item.get("available") is not True
+                    ):
+                        continue
+
+                    for field, message in required.items():
+                        path = (
+                            "specimens",
+                            slot,
+                            field,
+                        )
+
+                        if (
+                            path not in existing_locations
+                            and item.get(field) in (None, "")
+                        ):
+                            issues.append({
+                                "type": PydanticCustomError(
+                                    "afp_lab_field_error",
+                                    message,
+                                ),
+                                "loc": path,
+                                "input": None,
+                            })
+
+        if original_errors or issues:
             raise ValidationError.from_exception_data(
                 cls.__name__,
-                previous + supplemental,
-            ) from None
+                original_errors + issues,
+            )
+
+        return validated
 
     @model_validator(mode="after")
     def validate_report(self) -> "AFPLabCreateRequest":
@@ -130,8 +155,11 @@ class AFPLabCreateRequest(BaseModel):
         ) -> None:
             issues.append({
                 "type": PydanticCustomError(
-                    "afp_lab_form_error"
-                    if form else "afp_lab_field_error",
+                    (
+                        "afp_lab_form_error"
+                        if form
+                        else "afp_lab_field_error"
+                    ),
                     message,
                 ),
                 "loc": path,
@@ -158,6 +186,7 @@ class AFPLabCreateRequest(BaseModel):
                 "dateSentToNPML": "Date Sent to NPML is required.",
                 "dateReceived": "Date received is required.",
             }
+
             yes_no = (
                 "cold",
                 "moist",
@@ -188,8 +217,8 @@ class AFPLabCreateRequest(BaseModel):
                 ):
                     add(
                         (*path, "dateSentToNPML"),
-                        "Date Sent to NPML cannot be before "
-                        "Date collected.",
+                        "Date Sent to NPML cannot be "
+                        "before Date collected.",
                     )
 
                 if (
@@ -202,6 +231,7 @@ class AFPLabCreateRequest(BaseModel):
                         "Date received cannot be before "
                         "the date collected.",
                     )
+
                 elif (
                     received is not None
                     and sent is not None

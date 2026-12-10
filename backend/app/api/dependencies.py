@@ -1,30 +1,24 @@
 
-"""Fail-closed loopback-only gate for isolated local development (not authentication)."""
+"""Local development access dependency; not authentication."""
 
-from functools import lru_cache
 from ipaddress import ip_address
-from pathlib import Path
 
 from fastapi import HTTPException, Request, status
-from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.security.config import (
+    SecuritySettings,
+    get_security_settings,
+)
 
 
-class LocalAccessSettings(BaseSettings):
-    afp_lab_environment: str = "production"
-    afp_lab_enable_local_dev_api: bool = False
-
-    model_config = SettingsConfigDict(
-        env_file=Path(__file__).resolve().parents[2] / ".env",
-        extra="ignore",
-    )
+# Backwards-compatible names for the Phase 5 test fixtures.
+LocalAccessSettings = SecuritySettings
+get_local_access_settings = get_security_settings
 
 
-@lru_cache(maxsize=1)
-def get_local_access_settings() -> LocalAccessSettings:
-    return LocalAccessSettings()
-
-
-async def require_local_development_access(request: Request) -> None:
+async def require_local_development_access(
+    request: Request,
+) -> None:
     settings = get_local_access_settings()
 
     if (
@@ -33,7 +27,7 @@ async def require_local_development_access(request: Request) -> None:
         or request.client is None
     ):
         raise HTTPException(
-            status.HTTP_403_FORBIDDEN,
+            status_code=status.HTTP_403_FORBIDDEN,
             detail="Access denied",
         )
 
@@ -44,6 +38,6 @@ async def require_local_development_access(request: Request) -> None:
 
     if not is_local:
         raise HTTPException(
-            status.HTTP_403_FORBIDDEN,
+            status_code=status.HTTP_403_FORBIDDEN,
             detail="Access denied",
         )

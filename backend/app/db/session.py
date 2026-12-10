@@ -1,4 +1,5 @@
-"""Async engine and one session per API request."""
+
+"""Async SQLAlchemy session configuration for AFP Laboratory."""
 
 from collections.abc import AsyncIterator
 
@@ -14,10 +15,12 @@ from app.core.config import get_settings
 engine = create_async_engine(
     get_settings().database_url,
     echo=False,
+    hide_parameters=True,
     pool_pre_ping=True,
-    connect_args={"connect_timeout": 5},
+    connect_args={
+        "connect_timeout": 5,
+    },
 )
-
 
 AsyncSessionLocal = async_sessionmaker(
     bind=engine,
@@ -28,12 +31,5 @@ AsyncSessionLocal = async_sessionmaker(
 
 
 async def get_db() -> AsyncIterator[AsyncSession]:
-    """
-    Provide one AsyncSession per request.
-
-    The calling service or endpoint is responsible for
-    transaction commits. Closing an uncommitted session
-    rolls back its outstanding transaction.
-    """
     async with AsyncSessionLocal() as session:
         yield session
