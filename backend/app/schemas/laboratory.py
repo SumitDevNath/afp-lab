@@ -1,5 +1,5 @@
 
-"""Whole-report request/response schemas and multi-field validation."""
+"""Whole-report request/response schemas with independent error accumulation."""
 
 from datetime import date
 from typing import Any
@@ -38,14 +38,94 @@ class AFPLabCreateRequest(BaseModel):
     deliveredBy: AFPLabDeliveringPersonnelInput
     receivedBy: AFPLabReceivingPersonnelInput
 
+    @model_validator(mode="wrap")
+    @classmethod
+    def include_missing_conditional_errors(
+        cls,
+        raw: Any,
+        handler: Any,
+    ) -> Any:
+        """Collect missing applicable fields even when another field is invalid."""
+        try:
+            return handler(raw)
+        except ValidationError as exc:
+            if not isinstance(raw, dict):
+                raise
+
+            specimens = raw.get("specimens")
+            if not isinstance(specimens, dict):
+                raise
+
+            existing = exc.errors()
+            locations = {
+                tuple(error["loc"]) for error in existing
+            }
+
+            supplemental: list[dict[str, Any]] = []
+
+            required = {
+                "dateCollected": "Date collected is required.",
+                "dateSentToNPML": "Date Sent to NPML is required.",
+                "dateReceived": "Date received is required.",
+                "cold": "Please select Yes or No.",
+                "moist": "Please select Yes or No.",
+                "sufficientQuantity": "Please select Yes or No.",
+                "leakage": "Please select Yes or No.",
+            }
+
+            for slot in ("specimen1", "specimen2"):
+                item = specimens.get(slot)
+
+                if (
+                    not isinstance(item, dict)
+                    or item.get("available") is not True
+                ):
+                    continue
+
+                for field, message in required.items():
+                    location = ("specimens", slot, field)
+
+                    if (
+                        location not in locations
+                        and item.get(field) in (None, "")
+                    ):
+                        supplemental.append({
+                            "type": PydanticCustomError(
+                                "afp_lab_field_error",
+                                message,
+                            ),
+                            "loc": location,
+                            "input": None,
+                        })
+
+            if not supplemental:
+                raise
+
+            previous: list[dict[str, Any]] = []
+
+            for error in existing:
+                entry = {
+                    "type": error["type"],
+                    "loc": error["loc"],
+                    "input": error.get("input"),
+                }
+                if "ctx" in error:
+                    entry["ctx"] = error["ctx"]
+
+                previous.append(entry)
+
+            raise ValidationError.from_exception_data(
+                cls.__name__,
+                previous + supplemental,
+            ) from None
+
     @model_validator(mode="after")
     def validate_report(self) -> "AFPLabCreateRequest":
         issues: list[dict[str, Any]] = []
 
-        def problem(
+        def add(
             path: tuple[str, ...],
             message: str,
-            *,
             form: bool = False,
         ) -> None:
             issues.append({
@@ -62,53 +142,52 @@ class AFPLabCreateRequest(BaseModel):
             self.specimens.specimen1.available
             or self.specimens.specimen2.available
         ):
-            problem(
+            add(
                 (),
                 "At least one specimen record must be available "
                 "before preparing a laboratory report.",
                 form=True,
             )
 
-        for key in ("specimen1", "specimen2"):
-            specimen = getattr(self.specimens, key)
-            base = ("specimens", key)
+        for slot in ("specimen1", "specimen2"):
+            item = getattr(self.specimens, slot)
+            path = ("specimens", slot)
 
-            date_fields = (
-                ("dateCollected", "Date collected is required."),
-                ("dateSentToNPML", "Date Sent to NPML is required."),
-                ("dateReceived", "Date received is required."),
-            )
-
-            conditions = (
+            dates = {
+                "dateCollected": "Date collected is required.",
+                "dateSentToNPML": "Date Sent to NPML is required.",
+                "dateReceived": "Date received is required.",
+            }
+            yes_no = (
                 "cold",
                 "moist",
                 "sufficientQuantity",
                 "leakage",
             )
 
-            if specimen.available:
-                for field, message in date_fields:
-                    if getattr(specimen, field) is None:
-                        problem((*base, field), message)
+            if item.available:
+                for field, message in dates.items():
+                    if getattr(item, field) is None:
+                        add((*path, field), message)
 
-                for field in conditions:
-                    if getattr(specimen, field) is None:
-                        problem(
-                            (*base, field),
+                for field in yes_no:
+                    if getattr(item, field) is None:
+                        add(
+                            (*path, field),
                             "Please select Yes or No.",
                         )
 
-                collected: date | None = specimen.dateCollected
-                sent: date | None = specimen.dateSentToNPML
-                received: date | None = specimen.dateReceived
+                collected: date | None = item.dateCollected
+                sent: date | None = item.dateSentToNPML
+                received: date | None = item.dateReceived
 
                 if (
                     collected is not None
                     and sent is not None
                     and sent < collected
                 ):
-                    problem(
-                        (*base, "dateSentToNPML"),
+                    add(
+                        (*path, "dateSentToNPML"),
                         "Date Sent to NPML cannot be before "
                         "Date collected.",
                     )
@@ -118,8 +197,8 @@ class AFPLabCreateRequest(BaseModel):
                     and collected is not None
                     and received < collected
                 ):
-                    problem(
-                        (*base, "dateReceived"),
+                    add(
+                        (*path, "dateReceived"),
                         "Date received cannot be before "
                         "the date collected.",
                     )
@@ -128,23 +207,24 @@ class AFPLabCreateRequest(BaseModel):
                     and sent is not None
                     and received < sent
                 ):
-                    problem(
-                        (*base, "dateReceived"),
+                    add(
+                        (*path, "dateReceived"),
                         "Date received cannot be before "
                         "the date sent to NPML.",
                     )
+
             else:
                 for field in (
                     "specimenId",
                     "dateCollected",
                     "dateSentToNPML",
                     "dateReceived",
-                    *conditions,
+                    *yes_no,
                     "result",
                 ):
-                    if getattr(specimen, field) is not None:
-                        problem(
-                            (*base, field),
+                    if getattr(item, field) is not None:
+                        add(
+                            (*path, field),
                             "Not applicable when the specimen "
                             "is unavailable.",
                         )
@@ -169,6 +249,5 @@ class AFPLabReportResponse(BaseModel):
     specimens: AFPLabSpecimensResponse
     deliveredBy: AFPLabDeliveringPersonnelResponse
     receivedBy: AFPLabReceivingPersonnelResponse
-
     createdAt: AwareDatetime
     updatedAt: AwareDatetime
