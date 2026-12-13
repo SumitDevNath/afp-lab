@@ -11,30 +11,44 @@ export function parseDisplayDate(value: string): Date | null {
   const day = Number(match[1]);
   const month = Number(match[2]);
   const year = Number(match[3]);
-  if (year < 1 || month < 1 || month > 12 || day < 1 || day > 31) return null;
 
-  // setFullYear avoids JavaScript's implicit 1900 offset for years 1–99.
+  if (year < 1 || month < 1 || month > 12 || day < 1 || day > 31) {
+    return null;
+  }
+
   const date = new Date(0);
   date.setHours(12, 0, 0, 0);
   date.setFullYear(year, month - 1, day);
-  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day
-    ? date : null;
+
+  return date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day
+    ? date
+    : null;
 }
 
 export function isValidCalendarDate(value: string): boolean {
   return parseDisplayDate(value) !== null;
 }
 
-// Compatibility with the existing validation module.
 export const parseDate = parseDisplayDate;
 export const isValidDate = isValidCalendarDate;
 
 function localDayKey(date: Date): number {
-  return date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
+  return (
+    date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate()
+  );
 }
 
 export function formatDate(date: Date): string {
-  if (!Number.isFinite(date.getTime()) || date.getFullYear() < 1 || date.getFullYear() > 9999) return "";
+  if (
+    !Number.isFinite(date.getTime()) ||
+    date.getFullYear() < 1 ||
+    date.getFullYear() > 9999
+  ) {
+    return "";
+  }
+
   const parts = {
     DD: String(date.getDate()).padStart(2, "0"),
     MM: String(date.getMonth() + 1).padStart(2, "0"),
@@ -43,15 +57,41 @@ export function formatDate(date: Date): string {
   return `${parts.DD}-${parts.MM}-${parts.YYYY}`;
 }
 
+function dhakaTodayDayKey(now: Date = new Date()): number {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Dhaka",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+
+  const get = (part: "year" | "month" | "day"): number => {
+    const value = parts.find((item) => item.type === part)?.value;
+
+    if (value === undefined) {
+      throw new Error("Unable to determine the business date.");
+    }
+
+    return Number(value);
+  };
+
+  return get("year") * 10000 + get("month") * 100 + get("day");
+}
+
 export function isFutureDate(value: string): boolean {
   const date = parseDisplayDate(value);
-  return date !== null && localDayKey(date) > localDayKey(new Date());
+  return date !== null && localDayKey(date) > dhakaTodayDayKey();
 }
 
 export function isDateBefore(firstDate: string, secondDate: string): boolean {
   const first = parseDisplayDate(firstDate);
   const second = parseDisplayDate(secondDate);
-  return first !== null && second !== null && localDayKey(first) < localDayKey(second);
+
+  return (
+    first !== null &&
+    second !== null &&
+    localDayKey(first) < localDayKey(second)
+  );
 }
 
 export function convertNativeDateToDisplay(value: string): string {
@@ -68,5 +108,6 @@ export function convertDisplayDateToNative(value: string): string {
 }
 
 export function getTodayAsNativeDate(): string {
-  return convertDisplayDateToNative(formatDate(new Date()));
+  const dayKey = String(dhakaTodayDayKey()).padStart(8, "0");
+  return `${dayKey.slice(0, 4)}-${dayKey.slice(4, 6)}-${dayKey.slice(6, 8)}`;
 }

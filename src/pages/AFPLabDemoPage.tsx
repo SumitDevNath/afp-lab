@@ -1,15 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  Stack,
-  TextField,
-  Typography,
-} from "@mui/material";
-
+import { Alert, Box, Chip, Stack, Typography } from "@mui/material";
 import BiotechOutlinedIcon from "@mui/icons-material/BiotechOutlined";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 
@@ -40,7 +31,6 @@ import {
   AFPLabApiError,
   createAFPLabReport,
   getAFPLabReport,
-  getAFPLabReportsByCase,
   updateAFPLabReport,
 } from "../components/afp-lab/api/afpLabApi";
 
@@ -63,6 +53,36 @@ interface FormSnapshot {
 
 type DataReference = Pick<FormSnapshot, "formData" | "inheritedData">;
 
+const REPORT_QUERY_KEY = "afpLabReportId";
+
+function readLocalReportId(): number | null {
+  if (!import.meta.env.DEV) return null;
+
+  const raw = new URLSearchParams(window.location.search).get(REPORT_QUERY_KEY);
+
+  if (raw === null || !/^[1-9]\d*$/.test(raw)) {
+    return null;
+  }
+
+  const id = Number(raw);
+
+  return Number.isSafeInteger(id) ? id : null;
+}
+
+function rememberLocalReportId(reportId: number): void {
+  if (!import.meta.env.DEV) return;
+
+  const url = new URL(window.location.href);
+
+  url.searchParams.set(REPORT_QUERY_KEY, String(reportId));
+
+  window.history.replaceState(
+    window.history.state,
+    "",
+    `${url.pathname}${url.search}${url.hash}`,
+  );
+}
+
 export default function AFPLabDemoPage() {
   const {
     inheritedData,
@@ -83,15 +103,11 @@ export default function AFPLabDemoPage() {
 
   const [savedReportId, setSavedReportId] = useState<number | null>(null);
 
-  const [reportIdInput, setReportIdInput] = useState("");
-
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
 
   const [uncertainPost, setUncertainPost] = useState(false);
-
-  const [caseCandidates, setCaseCandidates] = useState<number[]>([]);
 
   const [scrollRequest, setScrollRequest] = useState<AFPLabFormErrors | null>(
     null,
@@ -102,12 +118,10 @@ export default function AFPLabDemoPage() {
   const handledScrollRequest = useRef<AFPLabFormErrors | null>(null);
 
   const submissionLock = useRef(false);
-
-  const loadController = useRef<AbortController | null>(null);
-
   const mounted = useRef(true);
-
   const pendingHydration = useRef(false);
+
+  const pendingLocalCaseInitialization = useRef(false);
 
   const baseline = useRef<DataReference | null>(null);
 
@@ -116,33 +130,139 @@ export default function AFPLabDemoPage() {
     inheritedData,
   });
 
-  live.current = {
-    formData,
-    inheritedData,
-  };
+  live.current = { formData, inheritedData };
 
   if (baseline.current === null) {
     baseline.current = live.current;
   }
+
+  const localCaseId = import.meta.env.DEV
+    ? (import.meta.env.VITE_AFP_LAB_LOCAL_CASE_ID as string | undefined)?.trim()
+    : undefined;
 
   useEffect(() => {
     mounted.current = true;
 
     return () => {
       mounted.current = false;
-      loadController.current?.abort();
     };
   }, []);
 
+  // Supply the synthetic case ID without displaying
+  // an additional input in the laboratory form.
   useEffect(() => {
-    if (pendingHydration.current) {
+    if (
+      !isStandalone ||
+      !canEditInherited ||
+      !localCaseId ||
+      readLocalReportId() !== null ||
+      inheritedData.caseIdentification.caseId.trim()
+    ) {
+      return;
+    }
+
+    pendingLocalCaseInitialization.current = true;
+    setStandaloneCaseId(localCaseId);
+  }, [
+    isStandalone,
+    canEditInherited,
+    localCaseId,
+    inheritedData.caseIdentification.caseId,
+    setStandaloneCaseId,
+  ]);
+
+  useEffect(() => {
+    if (
+      pendingLocalCaseInitialization.current &&
+      inheritedData.caseIdentification.caseId === localCaseId
+    ) {
       baseline.current = {
         formData,
         inheritedData,
       };
 
-      pendingHydration.current = false;
+      pendingLocalCaseInitialization.current = false;
     }
+  }, [formData, inheritedData, localCaseId]);
+
+  // Retrieve the report automatically when a valid
+  // report ID is present in the standalone URL.
+  useEffect(() => {
+    if (!isStandalone) return;
+
+    const reportId = readLocalReportId();
+
+    if (reportId === null) return;
+
+    const controller = new AbortController();
+    const initial = live.current;
+
+    setIsLoading(true);
+
+    void (async () => {
+      try {
+        const report = await getAFPLabReport(reportId, controller.signal);
+
+        if (controller.signal.aborted || !mounted.current) {
+          return;
+        }
+
+        if (
+          live.current.formData !== initial.formData ||
+          live.current.inheritedData !== initial.inheritedData
+        ) {
+          setFormError(
+            "The form changed while loading. Reload to retrieve the saved report safely.",
+          );
+
+          return;
+        }
+
+        const conflict = loadSavedReport(report);
+
+        if (conflict) {
+          setFormError(conflict);
+          return;
+        }
+
+        pendingHydration.current = true;
+
+        setSavedReportId(report.id);
+        setSavedSnapshot(null);
+        setUncertainPost(false);
+
+        setErrors({});
+        setFormError(null);
+        setScrollRequest(null);
+      } catch (error: unknown) {
+        if (controller.signal.aborted || !mounted.current) {
+          return;
+        }
+
+        setFormError(
+          error instanceof AFPLabApiError
+            ? error.message
+            : "Unable to load the saved laboratory report.",
+        );
+      } finally {
+        if (!controller.signal.aborted && mounted.current) {
+          setIsLoading(false);
+        }
+      }
+    })();
+
+    return () => controller.abort();
+  }, [isStandalone, loadSavedReport, setErrors]);
+
+  useEffect(() => {
+    if (!pendingHydration.current) return;
+
+    baseline.current = {
+      formData,
+      inheritedData,
+    };
+
+    pendingHydration.current = false;
   }, [formData, inheritedData]);
 
   const savedAndCurrent =
@@ -184,13 +304,13 @@ export default function AFPLabDemoPage() {
   }, [scrollRequest, readOnly]);
 
   async function handleSubmit(): Promise<void> {
-    if (readOnly || submissionLock.current || isLoading) {
+    if (readOnly || submissionLock.current || busy) {
       return;
     }
 
     if (uncertainPost && savedReportId === null) {
       setFormError(
-        "The previous save outcome is uncertain. Check existing reports before creating another one.",
+        "The previous POST may already be saved. Check reports for this case before trying another submission.",
       );
 
       return;
@@ -224,7 +344,11 @@ export default function AFPLabDemoPage() {
     }
 
     if (!inheritedData.caseIdentification.caseId.trim()) {
-      setFormError("Case ID is required to save this laboratory report.");
+      setFormError(
+        isStandalone
+          ? "Set VITE_AFP_LAB_LOCAL_CASE_ID in .env.local and restart Vite."
+          : "A case reference must be supplied by NDSS.",
+      );
 
       setScrollRequest({});
       submissionLock.current = false;
@@ -253,11 +377,12 @@ export default function AFPLabDemoPage() {
       if (!mounted.current) return;
 
       setSavedReportId(report.id);
-      setReportIdInput(String(report.id));
       setSavedSnapshot(snapshot);
-
       setUncertainPost(false);
-      setCaseCandidates([]);
+
+      if (isStandalone) {
+        rememberLocalReportId(report.id);
+      }
 
       baseline.current = {
         formData: snapshot.formData,
@@ -284,7 +409,7 @@ export default function AFPLabDemoPage() {
 
         if (savedReportId !== null && error.status === null) {
           setFormError(
-            "Update status is uncertain. Reload the report to verify saved values.",
+            "Update status is uncertain. Reload the saved report to check the latest data.",
           );
         }
       } else {
@@ -295,129 +420,6 @@ export default function AFPLabDemoPage() {
 
       if (mounted.current) {
         setIsSubmitting(false);
-      }
-    }
-  }
-
-  async function loadReport(reportId: number): Promise<void> {
-    if (busy) return;
-
-    const start = live.current;
-
-    const isDirty =
-      baseline.current !== null &&
-      (start.formData !== baseline.current.formData ||
-        start.inheritedData !== baseline.current.inheritedData);
-
-    if (
-      isDirty &&
-      !window.confirm(
-        "Discard unsaved changes and load the saved laboratory report?",
-      )
-    ) {
-      return;
-    }
-
-    const controller = new AbortController();
-
-    loadController.current?.abort();
-    loadController.current = controller;
-
-    setIsLoading(true);
-    setFormError(null);
-
-    try {
-      const report = await getAFPLabReport(reportId, controller.signal);
-
-      if (!mounted.current || controller.signal.aborted) {
-        return;
-      }
-
-      if (
-        live.current.formData !== start.formData ||
-        live.current.inheritedData !== start.inheritedData
-      ) {
-        setFormError(
-          "The form changed during retrieval. Please retry to avoid losing edits.",
-        );
-
-        return;
-      }
-
-      const conflict = loadSavedReport(report);
-
-      if (conflict) {
-        setFormError(conflict);
-        return;
-      }
-
-      pendingHydration.current = true;
-
-      setSavedReportId(report.id);
-      setReportIdInput(String(report.id));
-
-      setUncertainPost(false);
-      setCaseCandidates([]);
-      setSavedSnapshot(null);
-
-      setErrors({});
-      setScrollRequest(null);
-    } catch (error: unknown) {
-      if (mounted.current && !controller.signal.aborted) {
-        setFormError(
-          error instanceof AFPLabApiError
-            ? error.message
-            : "Unable to retrieve the report.",
-        );
-      }
-    } finally {
-      if (loadController.current === controller) {
-        loadController.current = null;
-      }
-
-      if (mounted.current) {
-        setIsLoading(false);
-      }
-    }
-  }
-
-  async function lookUpCaseReports(): Promise<void> {
-    if (busy) return;
-
-    const caseId = inheritedData.caseIdentification.caseId.trim();
-
-    if (!caseId) {
-      setFormError("Enter the case ID before checking saved reports.");
-      return;
-    }
-
-    setIsLoading(true);
-
-    try {
-      const page = await getAFPLabReportsByCase(caseId, { limit: 100 });
-
-      if (!mounted.current) return;
-
-      setCaseCandidates(page.items.map((item) => item.id));
-
-      setFormError(
-        page.total > page.items.length
-          ? "More reports exist. Use the API documentation to review additional results before retrying."
-          : page.total === 0
-            ? "No saved report was found for this case. A previous POST outcome may still be uncertain."
-            : "Select a report ID below to load it. Multiple reports can share a case ID.",
-      );
-    } catch (error: unknown) {
-      if (mounted.current) {
-        setFormError(
-          error instanceof AFPLabApiError
-            ? error.message
-            : "Report lookup failed.",
-        );
-      }
-    } finally {
-      if (mounted.current) {
-        setIsLoading(false);
       }
     }
   }
@@ -538,59 +540,6 @@ export default function AFPLabDemoPage() {
 
           <SpecimenGuidelines />
 
-          {import.meta.env.DEV && (
-            <Box
-              sx={{
-                display: "flex",
-                gap: 1.5,
-                flexWrap: "wrap",
-                alignItems: "center",
-              }}
-            >
-              {isStandalone && canEditInherited && (
-                <TextField
-                  label="Local test case ID"
-                  size="small"
-                  value={inheritedData.caseIdentification.caseId}
-                  onChange={(event) => setStandaloneCaseId(event.target.value)}
-                  slotProps={{
-                    htmlInput: { maxLength: 80 },
-                  }}
-                  disabled={busy}
-                  sx={{ minWidth: 230 }}
-                />
-              )}
-
-              <TextField
-                label="Saved report ID"
-                size="small"
-                type="number"
-                value={reportIdInput}
-                onChange={(event) => setReportIdInput(event.target.value)}
-                slotProps={{
-                  htmlInput: {
-                    min: 1,
-                    step: 1,
-                  },
-                }}
-                disabled={busy}
-                sx={{ width: 170 }}
-              />
-
-              <Button
-                variant="outlined"
-                disabled={
-                  busy ||
-                  !Number.isSafeInteger(Number(reportIdInput)) ||
-                  Number(reportIdInput) <= 0
-                }
-                onClick={() => void loadReport(Number(reportIdInput))}
-              >
-                {isLoading ? "Loading..." : "Load report"}
-              </Button>
-            </Box>
-          )}
-
           <StoolSpecimenSection />
           <SpecimenConditionSection />
           <SpecimenHandoverSection />
@@ -609,72 +558,15 @@ export default function AFPLabDemoPage() {
 
           {!readOnly && savedAndCurrent && (
             <Alert severity="success" role="status" variant="outlined">
-              Laboratory report saved successfully to the server. Report ID:{" "}
-              {savedReportId}.
+              Laboratory report saved successfully to the server.
             </Alert>
           )}
 
           {!readOnly && uncertainPost && savedReportId === null && (
             <Alert severity="warning" variant="outlined">
-              The previous create request may have been saved. Do not send
-              another POST until you check existing reports.
-              <Box
-                sx={{
-                  mt: 1,
-                  display: "flex",
-                  flexWrap: "wrap",
-                  gap: 1,
-                }}
-              >
-                <Button
-                  size="small"
-                  variant="outlined"
-                  disabled={busy}
-                  onClick={() => void lookUpCaseReports()}
-                >
-                  Check case reports
-                </Button>
-
-                <Button
-                  size="small"
-                  variant="text"
-                  disabled={busy}
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        "A new POST could create a duplicate laboratory report. Allow a manual retry?",
-                      )
-                    ) {
-                      setUncertainPost(false);
-                      setCaseCandidates([]);
-                      setFormError(null);
-                    }
-                  }}
-                >
-                  Allow manual retry
-                </Button>
-              </Box>
-              {caseCandidates.length > 0 && (
-                <Box
-                  sx={{
-                    mt: 1,
-                    display: "flex",
-                    gap: 1,
-                    flexWrap: "wrap",
-                  }}
-                >
-                  {caseCandidates.map((id) => (
-                    <Button
-                      key={id}
-                      size="small"
-                      variant="outlined"
-                      onClick={() => void loadReport(id)}
-                    >
-                      Load report #{id}
-                    </Button>
-                  ))}
-                </Box>
-              )}
+              The create request may have been saved despite the network error.
+              Verify the report through the local API before retrying. No
+              automatic duplicate submission will be made.
             </Alert>
           )}
 
