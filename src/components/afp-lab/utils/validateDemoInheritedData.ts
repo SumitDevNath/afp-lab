@@ -1,15 +1,33 @@
 import { SPECIMENS } from "../constants/afpLabConstants";
-import type { AFPLabInheritedData } from "../types/afpLab.types";
 
-/** Compatibility check: the standalone demo previously required specimen IDs before preparing a payload.
- * All specimen dates and delivering-personnel fields are validated centrally in validation.ts.
- */
-export function validateDemoInheritedData(data: AFPLabInheritedData): string | null {
+import {
+  AFP_LAB_FIELD_REQUIREMENTS,
+  isAFPLabFieldConfiguredRequired,
+} from "../constants/fieldRequirements";
+
+import type {
+  AFPLabInheritedData,
+  AFPLabFieldRequirements,
+} from "../types/afpLab.types";
+
+export function validateDemoInheritedData(
+  data: AFPLabInheritedData,
+  requirements: AFPLabFieldRequirements = AFP_LAB_FIELD_REQUIREMENTS,
+): string | null {
   for (const { key, label } of SPECIMENS) {
     const specimen = data.specimens[key];
-    if (specimen.available && !specimen.specimenId.trim()) {
+
+    if (
+      specimen.available &&
+      isAFPLabFieldConfiguredRequired(
+        `inherited.specimens.${key}.specimenId`,
+        requirements,
+      ) &&
+      !specimen.specimenId.trim()
+    ) {
       return `${label}: Enter a Specimen ID before preparing the payload.`;
     }
   }
+
   return null;
 }

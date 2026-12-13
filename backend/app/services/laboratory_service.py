@@ -1,12 +1,16 @@
 
-"""Atomic create, retrieve and full-update operations for AFP laboratory reports."""
+"""Atomic AFP laboratory operations with persisted-data integrity checks."""
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.specimen_assessment import AFPLabSpecimenAssessment
 from app.models.specimen_collection import AFPLabSpecimenCollection
-from app.schemas.laboratory import AFPLabCreateRequest, AFPLabReportResponse
+from app.schemas.laboratory import (
+    AFPLabCreateRequest,
+    AFPLabReportResponse,
+)
+from app.services.laboratory_workflow import persisted_workflow_issues
 from app.utils.report_mapping import from_orm_records, to_orm_values
 
 
@@ -22,8 +26,6 @@ class IncompleteReportError(Exception):
     pass
 
 
-# Explicit allowlists: IDs, case reference, FK and audit columns
-# cannot be overwritten.
 _COLLECTION_EDITABLE = (
     "specimen1_available",
     "specimen1_id",
@@ -59,10 +61,20 @@ _ASSESSMENT_EDITABLE = (
 )
 
 
+def _complete(
+    parent: AFPLabSpecimenCollection,
+    child: AFPLabSpecimenAssessment | None,
+) -> None:
+    if persisted_workflow_issues(parent, child):
+        # No patient details or diagnostic codes leave this layer.
+        raise IncompleteReportError()
+
+
 async def create_report(
     session: AsyncSession,
     payload: AFPLabCreateRequest,
 ) -> AFPLabReportResponse:
+
     parent_values, child_values = to_orm_values(payload)
 
     async with session.begin():
@@ -79,18 +91,24 @@ async def create_report(
 
         await session.flush()
 
-    # Commit completed successfully before preparing the response.
-    await session.refresh(parent)
-    await session.refresh(child)
+        await session.refresh(parent)
+        await session.refresh(child)
 
-    return from_orm_records(parent, child)
+        _complete(parent, child)
+
+        # Build the response before commit.
+        # Serialization failure can still roll back the transaction.
+        response = from_orm_records(parent, child)
+
+    return response
 
 
 async def _load_report(
     session: AsyncSession,
     report_id: int,
 ) -> tuple[AFPLabSpecimenCollection, AFPLabSpecimenAssessment]:
-    rows = await session.execute(
+
+    result = await session.execute(
         select(
             AFPLabSpecimenCollection,
             AFPLabSpecimenAssessment,
@@ -103,15 +121,15 @@ async def _load_report(
         .where(AFPLabSpecimenCollection.id == report_id)
     )
 
-    pair = rows.one_or_none()
+    pair = result.one_or_none()
 
     if pair is None:
         raise ReportNotFoundError()
 
     parent, child = pair
 
-    if child is None:
-        raise IncompleteReportError()
+    _complete(parent, child)
+    assert child is not None
 
     return parent, child
 
@@ -120,7 +138,11 @@ async def get_report(
     session: AsyncSession,
     report_id: int,
 ) -> AFPLabReportResponse:
-    parent, child = await _load_report(session, report_id)
+
+    parent, child = await _load_report(
+        session,
+        report_id,
+    )
 
     return from_orm_records(parent, child)
 
@@ -136,10 +158,12 @@ async def list_reports(
     total = await session.scalar(
         select(func.count())
         .select_from(AFPLabSpecimenCollection)
-        .where(AFPLabSpecimenCollection.case_id == case_id)
+        .where(
+            AFPLabSpecimenCollection.case_id == case_id
+        )
     )
 
-    rows = await session.execute(
+    result = await session.execute(
         select(
             AFPLabSpecimenCollection,
             AFPLabSpecimenAssessment,
@@ -149,19 +173,25 @@ async def list_reports(
             AFPLabSpecimenAssessment.specimen_collection_id
             == AFPLabSpecimenCollection.id,
         )
-        .where(AFPLabSpecimenCollection.case_id == case_id)
-        .order_by(AFPLabSpecimenCollection.id.asc())
+        .where(
+            AFPLabSpecimenCollection.case_id == case_id
+        )
+        .order_by(
+            AFPLabSpecimenCollection.id.asc()
+        )
         .limit(limit)
         .offset(offset)
     )
 
     items: list[AFPLabReportResponse] = []
 
-    for parent, child in rows.all():
-        if child is None:
-            raise IncompleteReportError()
+    for parent, child in result.all():
+        _complete(parent, child)
+        assert child is not None
 
-        items.append(from_orm_records(parent, child))
+        items.append(
+            from_orm_records(parent, child)
+        )
 
     return items, int(total or 0)
 
@@ -175,11 +205,14 @@ async def update_report(
     parent_values, child_values = to_orm_values(payload)
 
     async with session.begin():
-        # Lock parent first for consistent concurrent-update ordering.
+
+        # Lock parent before child for a consistent ordering.
         parent = (
             await session.execute(
                 select(AFPLabSpecimenCollection)
-                .where(AFPLabSpecimenCollection.id == report_id)
+                .where(
+                    AFPLabSpecimenCollection.id == report_id
+                )
                 .with_for_update()
             )
         ).scalar_one_or_none()
@@ -201,20 +234,44 @@ async def update_report(
             )
         ).scalar_one_or_none()
 
-        if child is None:
-            raise IncompleteReportError()
+        # Reject pre-existing incomplete records.
+        _complete(parent, child)
+        assert child is not None
 
-        # Only fixed, developer-defined ORM columns are mutable.
-        for column in _COLLECTION_EDITABLE:
-            setattr(parent, column, parent_values[column])
+        changed = False
 
-        for column in _ASSESSMENT_EDITABLE:
-            setattr(child, column, child_values[column])
+        for field in _COLLECTION_EDITABLE:
+            if getattr(parent, field) != parent_values[field]:
+                setattr(
+                    parent,
+                    field,
+                    parent_values[field],
+                )
+                changed = True
+
+        for field in _ASSESSMENT_EDITABLE:
+            if getattr(child, field) != child_values[field]:
+                setattr(
+                    child,
+                    field,
+                    child_values[field],
+                )
+                changed = True
+
+        if changed:
+            # Reflect changes made to either table.
+            # PostgreSQL clock_timestamp() remains current
+            # even inside SAVEPOINT-based integration tests.
+            parent.updated_at = func.clock_timestamp()
 
         await session.flush()
 
-    # Refresh after commit to return actual persisted values.
-    await session.refresh(parent)
-    await session.refresh(child)
+        await session.refresh(parent)
+        await session.refresh(child)
 
-    return from_orm_records(parent, child)
+        # Validate the final persisted shape before committing.
+        _complete(parent, child)
+
+        response = from_orm_records(parent, child)
+
+    return response
