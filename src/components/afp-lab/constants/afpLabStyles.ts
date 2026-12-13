@@ -51,17 +51,34 @@ export const AFP_LAB_INPUT_SX = {
     bgcolor: "#ffffff",
     fontSize: "0.78rem",
     fontWeight: 400,
-    "& .MuiOutlinedInput-notchedOutline": { borderColor: AFP_LAB_COLORS.inputBorder },
-    "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: AFP_LAB_COLORS.inputHover },
-    "&.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: AFP_LAB_COLORS.focus },
-    "&.Mui-error .MuiOutlinedInput-notchedOutline, &.Mui-error:hover .MuiOutlinedInput-notchedOutline, &.Mui-error.Mui-focused .MuiOutlinedInput-notchedOutline": {
-      borderColor: AFP_LAB_COLORS.error,
+    "& .MuiOutlinedInput-notchedOutline": {
+      borderColor: AFP_LAB_COLORS.inputBorder,
     },
+    "&:hover .MuiOutlinedInput-notchedOutline": {
+      borderColor: AFP_LAB_COLORS.inputHover,
+    },
+    "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
+      borderColor: AFP_LAB_COLORS.focus,
+    },
+    "&.Mui-error .MuiOutlinedInput-notchedOutline, &.Mui-error:hover .MuiOutlinedInput-notchedOutline, &.Mui-error.Mui-focused .MuiOutlinedInput-notchedOutline":
+      {
+        borderColor: AFP_LAB_COLORS.error,
+      },
     "&.Mui-disabled": { bgcolor: "#f8fafc" },
   },
-  "& .MuiOutlinedInput-input:not(textarea)": { py: "8px", px: "12px", fontSize: "0.78rem" },
+  "& .MuiOutlinedInput-input:not(textarea)": {
+    py: "8px",
+    px: "12px",
+    fontSize: "0.78rem",
+  },
   "& input::placeholder": { color: "#94a3b8", opacity: 1 },
-  "& .MuiFormHelperText-root": { m: 0, mt: "4px", fontSize: "0.75rem", lineHeight: 1.5, overflowWrap: "anywhere" },
+  "& .MuiFormHelperText-root": {
+    m: 0,
+    mt: "4px",
+    fontSize: "0.75rem",
+    lineHeight: 1.5,
+    overflowWrap: "anywhere",
+  },
 } satisfies SxProps<Theme>;
 
 export const AFP_LAB_BUTTON_SX = {

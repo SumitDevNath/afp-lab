@@ -17,7 +17,7 @@ import {
   scrollToFirstError,
 } from "../components/afp-lab";
 
-import SpecimenGuidelines from "../components/afp-lab/components/SpecimenGuidelines";
+import SpecimenGuidelines from "../components/afp-lab/sections/SpecimenGuidelines";
 
 import type {
   AFPLabFieldPath,
@@ -538,11 +538,18 @@ export default function AFPLabDemoPage() {
             )}
           </Stack>
 
-          <SpecimenGuidelines />
-
-          <StoolSpecimenSection />
-          <SpecimenConditionSection />
-          <SpecimenHandoverSection />
+          <Box
+            sx={{
+              minWidth: 0,
+              display: "grid",
+              gap: "10px",
+            }}
+          >
+            <SpecimenGuidelines />
+            <StoolSpecimenSection />
+            <SpecimenConditionSection />
+            <SpecimenHandoverSection />
+          </Box>
 
           {!readOnly && hasValidationErrors && (
             <Box ref={summaryRef} tabIndex={-1}>

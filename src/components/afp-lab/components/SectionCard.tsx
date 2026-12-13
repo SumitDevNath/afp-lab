@@ -14,12 +14,20 @@ export interface SectionCardProps {
 
 /** Icon-led section heading above its content cards, retaining the supplied SVG layout. */
 export default function SectionCard({
-  title, subtitle, icon, actions, children,
+  title,
+  subtitle,
+  icon,
+  actions,
+  children,
 }: SectionCardProps) {
   const titleId = useId();
 
   return (
-    <Box component="section" aria-labelledby={titleId} sx={{ minWidth: 0 }}>
+    <Box
+      component="section"
+      aria-labelledby={titleId}
+      sx={{ minWidth: 0, bgcolor: "white", p: 2, borderRadius: 1 }}
+    >
       <Stack
         direction="row"
         spacing={1.25}
@@ -29,8 +37,13 @@ export default function SectionCard({
           <Box
             aria-hidden="true"
             sx={{
-              width: 34, height: 34, flexShrink: 0,
-              borderRadius: "8px", display: "grid", placeItems: "center",
+              width: 34,
+              height: 34,
+              flexShrink: 0,
+              borderRadius: "8px",
+              border: `1px solid ${AFP_LAB_REFERENCE_COLORS.border}`,
+              display: "grid",
+              placeItems: "center",
               bgcolor: AFP_LAB_REFERENCE_COLORS.badgeBackground,
               color: AFP_LAB_REFERENCE_COLORS.blue,
               "& .MuiSvgIcon-root": { fontSize: 22 },
@@ -44,14 +57,23 @@ export default function SectionCard({
             id={titleId}
             component="h2"
             sx={{
-              m: 0, color: AFP_LAB_REFERENCE_COLORS.heading,
-              fontWeight: 700, fontSize: { xs: "15px", sm: "17px" }, lineHeight: 1.35,
+              m: 0,
+              color: AFP_LAB_REFERENCE_COLORS.heading,
+              fontWeight: 700,
+              fontSize: { xs: "15px", sm: "17px" },
+              lineHeight: 1.35,
             }}
           >
             {title}
           </Typography>
           {subtitle && (
-            <Typography sx={{ color: AFP_LAB_REFERENCE_COLORS.muted, fontSize: "12px", mt: "2px" }}>
+            <Typography
+              sx={{
+                color: AFP_LAB_REFERENCE_COLORS.muted,
+                fontSize: "12px",
+                mt: "2px",
+              }}
+            >
               {subtitle}
             </Typography>
           )}

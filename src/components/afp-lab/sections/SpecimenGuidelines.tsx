@@ -35,23 +35,73 @@ interface GuidelineColumnProps {
 function GuidelineColumn({ title, icon, paragraphs }: GuidelineColumnProps) {
   return (
     <Box sx={{ p: { xs: "17px", sm: "20px", lg: "23px" }, minWidth: 0 }}>
-      <Stack direction="row" spacing={1.1} sx={{ alignItems: "center", mb: 1.6 }}>
+      <Stack
+        direction="row"
+        spacing={1.1}
+        sx={{ alignItems: "center", mb: 1.6 }}
+      >
         <Box
           aria-hidden="true"
-          sx={{ color: ACCENT, display: "flex", alignItems: "center", "& .MuiSvgIcon-root": { fontSize: 20 } }}
+          sx={{
+            color: ACCENT,
+            display: "flex",
+            alignItems: "center",
+            "& .MuiSvgIcon-root": { fontSize: 20 },
+          }}
         >
           {icon}
         </Box>
-        <Typography component="h3" sx={{ color: ACCENT, fontWeight: 700, fontSize: { xs: "14px", sm: "15px" }, lineHeight: 1.4 }}>
+        <Typography
+          component="h3"
+          sx={{
+            color: ACCENT,
+            fontWeight: 700,
+            fontSize: { xs: "14px", sm: "15px" },
+            lineHeight: 1.4,
+          }}
+        >
           {title}
         </Typography>
       </Stack>
 
-      <Stack component="ul" spacing={1.25} sx={{ listStyle: "none", m: 0, p: 0 }}>
+      <Stack
+        component="ul"
+        spacing={1.25}
+        sx={{ listStyle: "none", m: 0, p: 0 }}
+      >
         {paragraphs.map((paragraph) => (
-          <Box component="li" key={paragraph} sx={{ display: "grid", gridTemplateColumns: "12px minmax(0, 1fr)", gap: 1.2, alignItems: "start", minWidth: 0 }}>
-            <Box aria-hidden="true" sx={{ width: 6, height: 6, mt: "9px", ml: "2px", borderRadius: "50%", bgcolor: ACCENT }} />
-            <Typography component="p" sx={{ m: 0, color: "#334155", fontSize: { xs: "12.5px", sm: "13px" }, lineHeight: 1.7, overflowWrap: "anywhere" }}>
+          <Box
+            component="li"
+            key={paragraph}
+            sx={{
+              display: "grid",
+              gridTemplateColumns: "12px minmax(0, 1fr)",
+              gap: 1.2,
+              alignItems: "start",
+              minWidth: 0,
+            }}
+          >
+            <Box
+              aria-hidden="true"
+              sx={{
+                width: 6,
+                height: 6,
+                mt: "9px",
+                ml: "2px",
+                borderRadius: "50%",
+                bgcolor: ACCENT,
+              }}
+            />
+            <Typography
+              component="p"
+              sx={{
+                m: 0,
+                color: "#334155",
+                fontSize: { xs: "12.5px", sm: "13px" },
+                lineHeight: 1.7,
+                overflowWrap: "anywhere",
+              }}
+            >
               {paragraph}
             </Typography>
           </Box>
@@ -84,22 +134,45 @@ export default function SpecimenGuidelines() {
           minHeight: "54px",
           px: { xs: "14px", sm: "20px" },
           "&.Mui-expanded": { minHeight: "54px" },
-          "& .MuiAccordionSummary-content": { alignItems: "center", my: "12px", gap: "10px" },
+          "& .MuiAccordionSummary-content": {
+            alignItems: "center",
+            my: "12px",
+            gap: "10px",
+          },
           "& .MuiAccordionSummary-content.Mui-expanded": { my: "12px" },
         }}
       >
-        <InfoOutlinedIcon sx={{ fontSize: 19, color: C.blue }} aria-hidden="true" />
-        <Typography sx={{ fontWeight: 700, fontSize: { xs: "13px", sm: "14px" }, color: C.heading }}>
+        <InfoOutlinedIcon
+          sx={{ fontSize: 19, color: C.blue }}
+          aria-hidden="true"
+        />
+        <Typography
+          sx={{
+            fontWeight: 700,
+            fontSize: { xs: "13px", sm: "14px" },
+            color: C.heading,
+          }}
+        >
           Specimen Collection and Transportation Guidelines
         </Typography>
       </AccordionSummary>
 
-      <AccordionDetails id="afp-lab-guideline-content" sx={{ px: { xs: "11px", sm: "16px" }, pt: 0, pb: { xs: "11px", sm: "16px" }, containerType: "inline-size" }}>
+      <AccordionDetails
+        id="afp-lab-guideline-content"
+        sx={{
+          px: { xs: "11px", sm: "16px" },
+          pt: 0,
+          pb: { xs: "11px", sm: "16px" },
+          containerType: "inline-size",
+        }}
+      >
         <Box
           sx={{
             display: "grid",
             gridTemplateColumns: "minmax(0, 1fr)",
-            "@container (min-width: 820px)": { gridTemplateColumns: "repeat(2, minmax(0, 1fr))" },
+            "@container (min-width: 820px)": {
+              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+            },
             bgcolor: PANEL_COLOR,
             border: `1px solid ${PANEL_BORDER}`,
             borderRadius: "16px",
@@ -116,7 +189,10 @@ export default function SpecimenGuidelines() {
             sx={{
               minWidth: 0,
               borderTop: `1px solid ${PANEL_BORDER}`,
-              "@container (min-width: 820px)": { borderTop: 0, borderLeft: `1px solid ${PANEL_BORDER}` },
+              "@container (min-width: 820px)": {
+                borderTop: 0,
+                borderLeft: `1px solid ${PANEL_BORDER}`,
+              },
             }}
           >
             <GuidelineColumn
