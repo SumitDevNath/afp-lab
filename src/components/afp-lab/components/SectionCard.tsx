@@ -26,7 +26,13 @@ export default function SectionCard({
     <Box
       component="section"
       aria-labelledby={titleId}
-      sx={{ minWidth: 0, bgcolor: "white", p: 2, borderRadius: 1 }}
+      sx={{
+        minWidth: 0,
+        bgcolor: "white",
+        p: 2,
+        borderRadius: 1,
+        border: `1px solid ${AFP_LAB_REFERENCE_COLORS.border}`,
+      }}
     >
       <Stack
         direction="row"

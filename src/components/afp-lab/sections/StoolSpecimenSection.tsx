@@ -27,7 +27,12 @@ const INHERITED_DATE_FIELDS = [
   { key: "dateSentToNPML", label: "Date Sent to NPML" },
 ] as const;
 
-export default function StoolSpecimenSection() {
+interface Props {
+  /** In the combined demo, receipt is entered once in the Lab card. */
+  labDemo?: boolean;
+}
+
+export default function StoolSpecimenSection({ labDemo = false }: Props) {
   const {
     inheritedData,
     formData,
@@ -38,13 +43,26 @@ export default function StoolSpecimenSection() {
     canEditInherited,
     updateInheritedSpecimenField,
   } = useAFPLabForm();
+  const available = SPECIMENS.filter(
+    ({ key }) => inheritedData.specimens[key].available,
+  );
+  const first = available[0]?.key;
+  // A saved report may still have independent IDs. Never merge them implicitly.
+  const shared =
+    labDemo &&
+    first &&
+    available.every(
+      ({ key }) =>
+        inheritedData.specimens[key].specimenId?.trim() ===
+        inheritedData.specimens[first].specimenId?.trim(),
+    );
   const hasUnavailableSpecimen = SPECIMENS.some(
     ({ key }) => !inheritedData.specimens[key].available,
   );
 
   function renderStep(key: SpecimenKey, specimenLabel: string, index: number) {
     const inheritedSpecimen = inheritedData.specimens[key];
-    const isLast = index === 2;
+    const isLast = index === (labDemo ? 1 : 2);
     const path: SpecimenFieldPath = `specimens.${key}.dateReceived`;
     const required = isAFPLabFieldRequired(
       path,
@@ -159,6 +177,42 @@ export default function StoolSpecimenSection() {
       icon={<Inventory2OutlinedIcon />}
       title={AFP_LAB_SECTION_TITLES.stoolSpecimen}
     >
+      {shared && first && (
+        <Box
+          sx={{ mb: 2, maxWidth: "440px" }}
+          id={
+            available.length === 2
+              ? "inherited.specimens.specimen2.specimenId"
+              : undefined
+          }
+        >
+          <ReadOnlyField
+            id={`inherited.specimens.${first}.specimenId`}
+            label="Specimen ID"
+            value={inheritedData.specimens[first].specimenId}
+            required={available.some(({ key }) =>
+              isAFPLabFieldRequired(
+                `inherited.specimens.${key}.specimenId`,
+                inheritedData,
+                fieldRequirements,
+              ),
+            )}
+            error={
+              errors[`inherited.specimens.${first}.specimenId`] ??
+              errors["inherited.specimens.specimen2.specimenId"]
+            }
+            onChange={
+              canEditInherited
+                ? (value) => {
+                    for (const { key } of available) {
+                      updateInheritedSpecimenField(key, "specimenId", value);
+                    }
+                  }
+                : undefined
+            }
+          />
+        </Box>
+      )}
       <Box sx={AFP_LAB_TWO_COLUMN_GRID_SX}>
         {SPECIMENS.map(({ key, label, number }) => (
           <Paper
@@ -170,6 +224,7 @@ export default function StoolSpecimenSection() {
             <SpecimenHeader
               label={label}
               specimenNumber={number}
+              showSpecimenId={!shared}
               specimen={inheritedData.specimens[key]}
               specimenIdFieldId={`inherited.specimens.${key}.specimenId`}
               onSpecimenIdChange={
@@ -180,7 +235,9 @@ export default function StoolSpecimenSection() {
               }
             />
             <Stack spacing={0} sx={{ minWidth: 0 }}>
-              {[0, 1, 2].map((index) => renderStep(key, label, index))}
+              {(labDemo ? [0, 1] : [0, 1, 2]).map((index) =>
+                renderStep(key, label, index),
+              )}
             </Stack>
           </Paper>
         ))}

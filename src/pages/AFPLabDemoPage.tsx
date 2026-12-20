@@ -6,7 +6,6 @@ import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 
 import {
   StoolSpecimenSection,
-  SpecimenConditionSection,
   SpecimenHandoverSection,
   FormActions,
   JsonPreview,
@@ -17,6 +16,7 @@ import {
   scrollToFirstError,
 } from "../components/afp-lab";
 
+import LabSpecimenConditionSection from "../components/afp-lab/sections/SpecimenConditionSection";
 import SpecimenGuidelines from "../components/afp-lab/sections/SpecimenGuidelines";
 
 import type {
@@ -83,7 +83,9 @@ function rememberLocalReportId(reportId: number): void {
   );
 }
 
-export default function AFPLabDemoPage() {
+export default function AFPLabDemoPage({
+  collectedBy,
+}: { collectedBy?: string } = {}) {
   const {
     inheritedData,
     formData,
@@ -546,8 +548,11 @@ export default function AFPLabDemoPage() {
             }}
           >
             <SpecimenGuidelines />
-            <StoolSpecimenSection />
-            <SpecimenConditionSection />
+            <StoolSpecimenSection labDemo />
+            <LabSpecimenConditionSection
+              key={inheritedData.caseIdentification.caseId}
+              collectedBy={collectedBy ?? (isStandalone ? "MTEPI" : "")}
+            />
             <SpecimenHandoverSection />
           </Box>
 
