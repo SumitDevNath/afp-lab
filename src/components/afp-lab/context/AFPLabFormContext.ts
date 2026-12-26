@@ -43,6 +43,8 @@ export interface AFPLabFormContextValue {
     value: string,
   ) => void;
 
+  updateSpecimenAvailability: (key: SpecimenKey, available: boolean) => void;
+
   updateInheritedDeliveringField: (
     field: InheritedDeliveringField,
     value: string,

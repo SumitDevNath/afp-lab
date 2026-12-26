@@ -21,6 +21,7 @@ import {
   createInitialAFPLabFormData,
   createInitialAFPLabFormErrors,
   createInitialAFPLabInheritedData,
+  createInitialAFPLabSpecimen,
 } from "../constants/initialValues";
 
 import { AFP_LAB_FIELD_REQUIREMENTS } from "../constants/fieldRequirements";
@@ -121,6 +122,61 @@ export function AFPLabFormProvider({
   const canEditInherited = allowInheritedEditing && !readOnly;
 
   const handoverApplicable = isHandoverApplicable(inheritedData);
+
+  const updateSpecimenAvailability = useCallback(
+    (key: SpecimenKey, available: boolean): void => {
+      if (!canEditInherited) return;
+
+      setState((previous) => {
+        const current = previous.inheritedOverride ?? sourceInheritedData;
+        if (current.specimens[key].available === available) return previous;
+
+        const otherKey: SpecimenKey =
+          key === "specimen1" ? "specimen2" : "specimen1";
+        const other = current.specimens[otherKey];
+        const nextSpecimen = available
+          ? {
+              available: true as const,
+              specimenId: other.available ? other.specimenId : "",
+              dateCollected: null,
+              dateSentToNPML: null,
+            }
+          : {
+              available: false as const,
+              specimenId: null,
+              dateCollected: null,
+              dateSentToNPML: null,
+            };
+
+        const errors = { ...previous.errors };
+        for (const field of Object.keys(errors) as AFPLabFieldPath[]) {
+          if (
+            field.startsWith(`specimens.${key}.`) ||
+            field.startsWith(`inherited.specimens.${key}.`)
+          ) {
+            delete errors[field];
+          }
+        }
+
+        return {
+          ...previous,
+          errors,
+          inheritedOverride: {
+            ...current,
+            specimens: { ...current.specimens, [key]: nextSpecimen },
+          },
+          formData: {
+            ...previous.formData,
+            specimens: {
+              ...previous.formData.specimens,
+              [key]: createInitialAFPLabSpecimen(),
+            },
+          },
+        };
+      });
+    },
+    [canEditInherited, sourceInheritedData],
+  );
 
   const updateInheritedSpecimenField = useCallback(
     (key: SpecimenKey, field: InheritedSpecimenField, value: string): void => {
@@ -410,6 +466,7 @@ export function AFPLabFormProvider({
 
       canEditInherited,
       updateInheritedSpecimenField,
+      updateSpecimenAvailability,
       updateInheritedDeliveringField,
       updateSpecimenField,
       updateReceivingPersonnelField,
@@ -427,6 +484,7 @@ export function AFPLabFormProvider({
       fieldRequirements,
       canEditInherited,
       updateInheritedSpecimenField,
+      updateSpecimenAvailability,
       updateInheritedDeliveringField,
       updateSpecimenField,
       updateReceivingPersonnelField,
