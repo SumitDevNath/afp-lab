@@ -25,12 +25,14 @@ import {
 import { useAFPLabForm } from "../hooks/useAFPLabForm";
 import { isAFPLabFieldRequired } from "../utils/fieldApplicability";
 import { validateAFPLabForm } from "../utils/validation";
+
 import type {
   AFPLabInheritedData,
   AFPLabSpecimen,
   SpecimenConditionField,
   SpecimenKey,
 } from "../types/afpLab.types";
+import { shouldAutoAcceptSpecimen } from "../utils/specimenDisposition";
 
 const checks = [
   ["cold", "Specimen Cold?"],
@@ -117,7 +119,11 @@ export default function LabSpecimenConditionSection({
   const available = SPECIMENS.filter(
     ({ key }) => inheritedData.specimens[key].available,
   );
-  const validation = available.some(({ key }) => reviews[key]?.disposition)
+  const validation = available.some(
+    ({ key }) =>
+      reviews[key]?.disposition ||
+      shouldAutoAcceptSpecimen(formData.specimens[key]),
+  )
     ? validateAFPLabForm({ inheritedData, formData, fieldRequirements })
     : null;
   function isConfirmed(key: SpecimenKey) {
@@ -138,7 +144,11 @@ export default function LabSpecimenConditionSection({
       errors[idPath] ||
       (isAFPLabFieldRequired(idPath, inheritedData, fieldRequirements) &&
         !source.specimenId?.trim());
-    const { disposition, notes = "" } = reviews[key] ?? {};
+    const review = reviews[key];
+    const notes = review?.notes ?? "";
+    const disposition =
+      review?.disposition ??
+      (shouldAutoAcceptSpecimen(record) ? "Accept Specimen" : undefined);
     const confirmed = isConfirmed(key);
     const receiptPath = `specimens.${key}.dateReceived` as const;
     const answered = checks.every(
@@ -487,7 +497,7 @@ export default function LabSpecimenConditionSection({
               }}
               value={notes}
               onChange={(event) =>
-                changeReview({ disposition, notes: event.target.value })
+                changeReview({ ...review, notes: event.target.value })
               }
               sx={{
                 mt: "1.35em",
@@ -530,7 +540,7 @@ export default function LabSpecimenConditionSection({
                       />
                     }
                     onChange={() =>
-                      changeReview({ disposition: choice, notes })
+                      changeReview({ ...review, disposition: choice, notes })
                     }
                     sx={{
                       m: 0,
@@ -553,7 +563,7 @@ export default function LabSpecimenConditionSection({
               disabled={readOnly || !ready || confirmed}
               onClick={() =>
                 changeReview({
-                  disposition,
+                  ...review,
                   notes,
                   confirmed: { record, source },
                 })
