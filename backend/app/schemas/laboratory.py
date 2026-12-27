@@ -1,4 +1,3 @@
-
 """Whole-report schemas with independent security and business validation."""
 
 from datetime import date
@@ -168,13 +167,25 @@ class AFPLabCreateRequest(BaseModel):
 
         if not (
             self.specimens.specimen1.available
-            or self.specimens.specimen2.available
+            and self.specimens.specimen2.available
         ):
             add(
                 (),
-                "At least one specimen record must be available "
-                "before preparing a laboratory report.",
+                "Both stool specimens must be available "
+                "before saving a complete laboratory report.",
                 form=True,
+            )
+
+        first = self.specimens.specimen1
+        second = self.specimens.specimen2
+        if (first.available and second.available
+                and first.dateCollected is not None
+                and second.dateCollected is not None
+                and (second.dateCollected - first.dateCollected).days < 1):
+            add(
+                ("specimens", "specimen2", "dateCollected"),
+                "Collect specimen #2 on a later calendar day than specimen #1 "
+                "(24-hour spacing is not verified without times).",
             )
 
         for slot in ("specimen1", "specimen2"):
@@ -243,6 +254,17 @@ class AFPLabCreateRequest(BaseModel):
                         "the date sent to NPML.",
                     )
 
+                elif (
+                    collected is not None
+                    and received is not None
+                    and (received - collected).days > 3
+                ):
+                    add(
+                        (*path, "dateReceived"),
+                        "Receive within 3 calendar days of collection "
+                        "(72 hours cannot be verified without times).",
+                    )
+
             else:
                 for field in (
                     "specimenId",
@@ -281,3 +303,4 @@ class AFPLabReportResponse(BaseModel):
     receivedBy: AFPLabReceivingPersonnelResponse
     createdAt: AwareDatetime
     updatedAt: AwareDatetime
+

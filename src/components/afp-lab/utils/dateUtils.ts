@@ -94,6 +94,21 @@ export function isDateBefore(firstDate: string, secondDate: string): boolean {
   );
 }
 
+export function calendarDaysBetween(
+  firstDate: string,
+  secondDate: string,
+): number | null {
+  const first = parseDisplayDate(firstDate);
+  const second = parseDisplayDate(secondDate);
+  if (!first || !second) return null;
+  const utcDay = (date: Date) => {
+    const day = new Date(0);
+    day.setUTCFullYear(date.getFullYear(), date.getMonth(), date.getDate());
+    return day.getTime();
+  };
+  return (utcDay(second) - utcDay(first)) / 86_400_000;
+}
+
 export function convertNativeDateToDisplay(value: string): string {
   const match = NATIVE_DATE_PATTERN.exec(value);
   if (!match) return "";
