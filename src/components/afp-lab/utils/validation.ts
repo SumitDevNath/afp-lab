@@ -114,6 +114,23 @@ export function validateAFPLabForm({
       }
     }
 
+    if (
+      key === "specimen2" &&
+      sentValid &&
+      inheritedData.specimens.specimen1.available &&
+      inheritedData.specimens.specimen1.dateCollected &&
+      isValidDate(inheritedData.specimens.specimen1.dateCollected)
+    ) {
+      const days = calendarDaysBetween(
+        inheritedData.specimens.specimen1.dateCollected,
+        inherited.dateSentToNPML!,
+      );
+      if (days !== null && days < 1) {
+        errors[sentPath] =
+          "Date Sent to Lab for specimen #2 must be at least the day after specimen #1 was collected.";
+      }
+    }
+
     const receivedPath: SpecimenFieldPath = `specimens.${key}.dateReceived`;
     if (
       validateDateField(

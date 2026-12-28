@@ -109,6 +109,13 @@ export function calendarDaysBetween(
   return (utcDay(second) - utcDay(first)) / 86_400_000;
 }
 
+export function nextCalendarDate(value: string): string | null {
+  const parsed = parseDisplayDate(value);
+  if (!parsed) return null;
+  parsed.setDate(parsed.getDate() + 1);
+  return formatDate(parsed) || null;
+}
+
 export function convertNativeDateToDisplay(value: string): string {
   const match = NATIVE_DATE_PATTERN.exec(value);
   if (!match) return "";

@@ -1,8 +1,5 @@
 import { useId } from "react";
 import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
   Alert,
   Box,
   Button,
@@ -23,7 +20,6 @@ import Filter2OutlinedIcon from "@mui/icons-material/Filter2Outlined";
 import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import DateField from "../fields/DateField";
 import { useAFPLabForm } from "../hooks/useAFPLabForm";
 import {
@@ -31,7 +27,12 @@ import {
   SPECIMENS,
 } from "../constants/afpLabConstants";
 import { isAFPLabFieldRequired } from "../utils/fieldApplicability";
-import { isDateBefore, isFutureDate, isValidDate } from "../utils/dateUtils";
+import {
+  isDateBefore,
+  isFutureDate,
+  isValidDate,
+  nextCalendarDate,
+} from "../utils/dateUtils";
 import type { SpecimenKey } from "../types/afpLab.types";
 
 const NAVY = "#0B1C30";
@@ -144,6 +145,26 @@ export default function StoolSpecimenSection({
   ) {
     const path = `inherited.specimens.${key}.${field}` as const;
     const collected = inheritedData.specimens[key].dateCollected;
+    const specimen1Collected = inheritedData.specimens.specimen1.dateCollected;
+    const afterSpecimen1Collection =
+      specimen1Collected && isValidDate(specimen1Collected)
+        ? (nextCalendarDate(specimen1Collected) ?? undefined)
+        : undefined;
+    let minDate: string | undefined;
+    if (field === "dateSentToNPML") {
+      minDate = collected ?? undefined;
+      if (key === "specimen2" && afterSpecimen1Collection) {
+        if (
+          !minDate ||
+          !isValidDate(minDate) ||
+          isDateBefore(minDate, afterSpecimen1Collection)
+        ) {
+          minDate = afterSpecimen1Collection;
+        }
+      }
+    } else if (key === "specimen2") {
+      minDate = afterSpecimen1Collection;
+    }
     return (
       <Box key={path} sx={dateSx}>
         <DateField
@@ -153,9 +174,7 @@ export default function StoolSpecimenSection({
           value={inheritedData.specimens[key][field] ?? ""}
           noFuture
           readOnly={!canEditInherited}
-          minDate={
-            field === "dateSentToNPML" ? (collected ?? undefined) : undefined
-          }
+          minDate={minDate}
           required={isAFPLabFieldRequired(
             path,
             inheritedData,
@@ -360,57 +379,34 @@ export default function StoolSpecimenSection({
   }
 
   return (
-    <Accordion
+    <Paper
       component="section"
-      data-afp-expand-on-error
-      disableGutters
-      defaultExpanded={false}
-      elevation={0}
-      slotProps={{ transition: { timeout: 0 } }}
+      aria-labelledby={titleId}
+      variant="outlined"
       sx={{
+        p: { xs: "18px 16px 22px", sm: "24px 26px 24px" },
         minWidth: 0,
         border: "1px solid #E5EEFF",
         borderRadius: "22px",
         bgcolor: "white",
         boxShadow: "0 5px 18px rgba(75,86,117,0.06)",
         containerType: "inline-size",
-        "&:before": { display: "none" },
-        "&.Mui-expanded": { my: 0 },
-        "&.MuiAccordion-root": { borderRadius: "22px" },
       }}
     >
-      <AccordionSummary
-        id={titleId}
-        aria-controls={`${titleId}-content`}
-        expandIcon={<ExpandMoreIcon sx={{ color: BLUE }} />}
-        sx={{
-          px: { xs: "16px", sm: "26px" },
-          minHeight: "54px",
-          "& .MuiAccordionSummary-content": {
-            alignItems: "center",
-            gap: "12px",
-            my: "12px",
-          },
-        }}
-      >
+      <Box sx={{ display: "flex", alignItems: "center", gap: "12px" }}>
         <ScienceOutlinedIcon
           aria-hidden="true"
           sx={{ color: BLUE, fontSize: "27px" }}
         />
         <Typography
-          component="span"
+          component="h2"
+          id={titleId}
           sx={{ color: NAVY, fontSize: "20px", fontWeight: 700 }}
         >
           {AFP_LAB_SECTION_TITLES.stoolSpecimen}
         </Typography>
-      </AccordionSummary>
-      <AccordionDetails
-        sx={{
-          px: { xs: "16px", sm: "26px" },
-          pt: 0,
-          pb: { xs: "22px", sm: "24px" },
-        }}
-      >
+      </Box>
+      <Box>
         <Box sx={{ mb: "20px", borderTop: `1px solid ${BORDER}` }} />
         <FormControlLabel
           label="Is specimen available for this case?"
@@ -510,7 +506,7 @@ export default function StoolSpecimenSection({
         >
           Add Another Specimen
         </Button>
-      </AccordionDetails>
-    </Accordion>
+      </Box>
+    </Paper>
   );
 }
