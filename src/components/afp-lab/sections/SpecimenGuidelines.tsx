@@ -114,7 +114,7 @@ function GuidelineColumn({ title, icon, paragraphs }: GuidelineColumnProps) {
 export default function SpecimenGuidelines() {
   return (
     <Accordion
-      defaultExpanded
+      defaultExpanded={false}
       disableGutters
       elevation={0}
       sx={{

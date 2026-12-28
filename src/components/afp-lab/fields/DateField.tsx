@@ -1,9 +1,25 @@
 import { useRef } from "react";
-import { Box, IconButton, InputAdornment, TextField, Typography } from "@mui/material";
+import {
+  Box,
+  IconButton,
+  InputAdornment,
+  TextField,
+  Typography,
+} from "@mui/material";
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
 import { DATE_PLACEHOLDER } from "../constants/afpLabConstants";
-import { AFP_LAB_FIELD_LABEL_SX, AFP_LAB_INPUT_SX } from "../constants/afpLabStyles";
-import { convertDisplayDateToNative, convertNativeDateToDisplay, getTodayAsNativeDate, isFutureDate } from "../utils/dateUtils";
+import {
+  AFP_LAB_FIELD_LABEL_SX,
+  AFP_LAB_INPUT_SX,
+} from "../constants/afpLabStyles";
+import {
+  convertDisplayDateToNative,
+  convertNativeDateToDisplay,
+  getTodayAsNativeDate,
+  isDateBefore,
+  isFutureDate,
+  isValidDate,
+} from "../utils/dateUtils";
 
 export interface DateFieldProps {
   id: string;
@@ -14,7 +30,7 @@ export interface DateFieldProps {
   disabled?: boolean;
   readOnly?: boolean;
   noFuture?: boolean;
-  /** Compatibility with existing laboratory section calls; prefer noFuture. */
+  minDate?: string;
   disableFuture?: boolean;
   error?: string | undefined;
   helperText?: string | undefined;
@@ -25,9 +41,22 @@ export interface DateFieldProps {
 }
 
 export default function DateField({
-  id, label, value, onChange, required = false, disabled = false,
-  readOnly = false, noFuture, disableFuture, error, helperText,
-  placeholder = DATE_PLACEHOLDER, ariaLabel, errorMessage, inlineLabel = false,
+  id,
+  label,
+  value,
+  onChange,
+  required = false,
+  disabled = false,
+  readOnly = false,
+  noFuture,
+  minDate,
+  disableFuture,
+  error,
+  helperText,
+  placeholder = DATE_PLACEHOLDER,
+  ariaLabel,
+  errorMessage,
+  inlineLabel = false,
 }: DateFieldProps) {
   const nativeDateRef = useRef<HTMLInputElement>(null);
   const locked = disabled || readOnly;
@@ -53,23 +82,50 @@ export default function DateField({
   }
 
   return (
-    <Box sx={{
-      position: "relative", minWidth: 0, width: "100%",
-      ...(inlineLabel ? {
-        display: "grid", gridTemplateColumns: "minmax(0, 25%) minmax(0, 1fr)",
-        alignItems: "center", columnGap: "8px",
-        "@container (max-width: 380px)": { gridTemplateColumns: "minmax(0, 1fr)", rowGap: "4px" },
-      } : {}),
-    }}>
-      <Typography component="label" htmlFor={id} sx={{
-        ...AFP_LAB_FIELD_LABEL_SX, ...(inlineLabel ? { mb: 0 } : {}),
-      }}>
-        {label}{required && <Box component="span" aria-hidden="true" sx={{ ml: "2px", color: "error.main" }}>*</Box>}
+    <Box
+      sx={{
+        position: "relative",
+        minWidth: 0,
+        width: "100%",
+        ...(inlineLabel
+          ? {
+              display: "grid",
+              gridTemplateColumns: "minmax(0, 25%) minmax(0, 1fr)",
+              alignItems: "center",
+              columnGap: "8px",
+              "@container (max-width: 380px)": {
+                gridTemplateColumns: "minmax(0, 1fr)",
+                rowGap: "4px",
+              },
+            }
+          : {}),
+      }}
+    >
+      <Typography
+        component="label"
+        htmlFor={id}
+        sx={{
+          ...AFP_LAB_FIELD_LABEL_SX,
+          ...(inlineLabel ? { mb: 0 } : {}),
+        }}
+      >
+        {label}
+        {required && (
+          <Box
+            component="span"
+            aria-hidden="true"
+            sx={{ ml: "2px", color: "error.main" }}
+          >
+            *
+          </Box>
+        )}
       </Typography>
       <TextField
         id={id}
         value={value}
-        onChange={(event) => { if (!locked) onChange(event.target.value); }}
+        onChange={(event) => {
+          if (!locked) onChange(event.target.value);
+        }}
         required={required}
         disabled={disabled}
         error={Boolean(message)}
@@ -80,14 +136,24 @@ export default function DateField({
         fullWidth
         size="small"
         slotProps={{
-          htmlInput: { maxLength: 10, inputMode: "numeric", "aria-label": accessibleName },
+          htmlInput: {
+            maxLength: 10,
+            inputMode: "numeric",
+            "aria-label": accessibleName,
+          },
           formHelperText: message ? { role: "alert" } : {},
           input: {
             readOnly,
             endAdornment: (
               <InputAdornment position="end">
-                <IconButton type="button" edge="end" size="small" disabled={locked}
-                  aria-label={`Open calendar for ${accessibleName}`} onClick={openCalendar}>
+                <IconButton
+                  type="button"
+                  edge="end"
+                  size="small"
+                  disabled={locked}
+                  aria-label={`Open calendar for ${accessibleName}`}
+                  onClick={openCalendar}
+                >
                   <CalendarMonthOutlinedIcon sx={{ fontSize: 18 }} />
                 </IconButton>
               </InputAdornment>
@@ -103,16 +169,34 @@ export default function DateField({
         data-native-date-for={id}
         value={convertDisplayDateToNative(value)}
         max={restrictFuture ? getTodayAsNativeDate() : undefined}
+        min={
+          minDate ? convertDisplayDateToNative(minDate) || undefined : undefined
+        }
         disabled={locked}
         tabIndex={-1}
         aria-hidden="true"
         onChange={(event) => {
           if (locked) return;
           const next = convertNativeDateToDisplay(event.target.value);
-          if (!next || (restrictFuture && isFutureDate(next))) return;
+          if (
+            !next ||
+            (restrictFuture && isFutureDate(next)) ||
+            (minDate && isValidDate(minDate) && isDateBefore(next, minDate))
+          )
+            return;
           onChange(next);
         }}
-        sx={{ position: "absolute", left: 0, bottom: 0, width: "1px", height: "1px", p: 0, border: 0, opacity: 0, pointerEvents: "none" }}
+        sx={{
+          position: "absolute",
+          left: 0,
+          bottom: 0,
+          width: "1px",
+          height: "1px",
+          p: 0,
+          border: 0,
+          opacity: 0,
+          pointerEvents: "none",
+        }}
       />
     </Box>
   );

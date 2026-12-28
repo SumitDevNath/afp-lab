@@ -25,14 +25,13 @@ import {
 import { useAFPLabForm } from "../hooks/useAFPLabForm";
 import { isAFPLabFieldRequired } from "../utils/fieldApplicability";
 import { validateAFPLabForm } from "../utils/validation";
-
+import { shouldAutoAcceptSpecimen } from "../utils/specimenDisposition";
 import type {
   AFPLabInheritedData,
   AFPLabSpecimen,
   SpecimenConditionField,
   SpecimenKey,
 } from "../types/afpLab.types";
-import { shouldAutoAcceptSpecimen } from "../utils/specimenDisposition";
 
 const checks = [
   ["cold", "Specimen Cold?"],
@@ -430,6 +429,7 @@ export default function LabSpecimenConditionSection({
             ariaLabel={`Received at Lab — ${label}`}
             value={record.dateReceived}
             noFuture
+            minDate={source.dateSentToNPML ?? source.dateCollected ?? undefined}
             readOnly={readOnly}
             error={errors[receiptPath]}
             required={isAFPLabFieldRequired(

@@ -1,5 +1,8 @@
 import { useId } from "react";
 import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
   Alert,
   Box,
   Button,
@@ -20,6 +23,7 @@ import Filter2OutlinedIcon from "@mui/icons-material/Filter2Outlined";
 import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import DateField from "../fields/DateField";
 import { useAFPLabForm } from "../hooks/useAFPLabForm";
 import {
@@ -139,6 +143,7 @@ export default function StoolSpecimenSection({
     label: string,
   ) {
     const path = `inherited.specimens.${key}.${field}` as const;
+    const collected = inheritedData.specimens[key].dateCollected;
     return (
       <Box key={path} sx={dateSx}>
         <DateField
@@ -148,6 +153,9 @@ export default function StoolSpecimenSection({
           value={inheritedData.specimens[key][field] ?? ""}
           noFuture
           readOnly={!canEditInherited}
+          minDate={
+            field === "dateSentToNPML" ? (collected ?? undefined) : undefined
+          }
           required={isAFPLabFieldRequired(
             path,
             inheritedData,
@@ -314,6 +322,11 @@ export default function StoolSpecimenSection({
                 value={formData.specimens[key].dateReceived}
                 noFuture
                 readOnly={readOnly}
+                minDate={
+                  inheritedData.specimens[key].dateSentToNPML ??
+                  inheritedData.specimens[key].dateCollected ??
+                  undefined
+                }
                 required={isAFPLabFieldRequired(
                   `specimens.${key}.dateReceived`,
                   inheritedData,
@@ -347,130 +360,157 @@ export default function StoolSpecimenSection({
   }
 
   return (
-    <Paper
+    <Accordion
       component="section"
-      aria-labelledby={titleId}
-      variant="outlined"
+      data-afp-expand-on-error
+      disableGutters
+      defaultExpanded={false}
+      elevation={0}
+      slotProps={{ transition: { timeout: 0 } }}
       sx={{
-        p: { xs: "18px 16px 22px", sm: "24px 26px 24px" },
         minWidth: 0,
         border: "1px solid #E5EEFF",
         borderRadius: "22px",
         bgcolor: "white",
         boxShadow: "0 5px 18px rgba(75,86,117,0.06)",
         containerType: "inline-size",
+        "&:before": { display: "none" },
+        "&.Mui-expanded": { my: 0 },
+        "&.MuiAccordion-root": { borderRadius: "22px" },
       }}
     >
-      <Box sx={{ display: "flex", alignItems: "center", gap: "12px" }}>
+      <AccordionSummary
+        id={titleId}
+        aria-controls={`${titleId}-content`}
+        expandIcon={<ExpandMoreIcon sx={{ color: BLUE }} />}
+        sx={{
+          px: { xs: "16px", sm: "26px" },
+          minHeight: "54px",
+          "& .MuiAccordionSummary-content": {
+            alignItems: "center",
+            gap: "12px",
+            my: "12px",
+          },
+        }}
+      >
         <ScienceOutlinedIcon
           aria-hidden="true"
           sx={{ color: BLUE, fontSize: "27px" }}
         />
         <Typography
-          component="h2"
-          id={titleId}
+          component="span"
           sx={{ color: NAVY, fontSize: "20px", fontWeight: 700 }}
         >
           {AFP_LAB_SECTION_TITLES.stoolSpecimen}
         </Typography>
-      </Box>
-      <Box sx={{ mt: "24px", mb: "20px", borderTop: `1px solid ${BORDER}` }} />
-      <FormControlLabel
-        label="Is specimen available for this case?"
-        control={
-          <Switch
-            checked={available.length > 0}
-            disabled={!canEditInherited}
-            onChange={(_, checked) => {
-              if (checked) updateSpecimenAvailability("specimen1", true);
-              else
-                for (const { key } of available)
-                  updateSpecimenAvailability(key, false);
-            }}
-            sx={{
-              "& .MuiSwitch-switchBase.Mui-checked": { color: BLUE },
-              "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": {
-                bgcolor: BLUE,
-              },
-            }}
-          />
-        }
+      </AccordionSummary>
+      <AccordionDetails
         sx={{
-          m: 0,
-          "& .MuiFormControlLabel-label": { color: NAVY, fontSize: "16px" },
-        }}
-      />
-      <Typography
-        sx={{
-          color: NAVY,
-          fontSize: "12px",
-          mt: "18px",
-          mb: "18px",
-          lineHeight: 1.7,
+          px: { xs: "16px", sm: "26px" },
+          pt: 0,
+          pb: { xs: "22px", sm: "24px" },
         }}
       >
-        Record the collection and dispatch dates for each stool specimen. Two
-        specimen slots are available for this case.
-      </Typography>
-      {shared && first && (
-        <TextField
-          id={`inherited.specimens.${first}.specimenId`}
-          label="Specimen ID"
-          value={inheritedData.specimens[first].specimenId}
-          size="small"
-          required={idRequired}
-          error={Boolean(idError)}
-          helperText={idError}
-          onChange={(event) => {
-            for (const { key } of available)
-              updateInheritedSpecimenField(
-                key,
-                "specimenId",
-                event.target.value,
-              );
+        <Box sx={{ mb: "20px", borderTop: `1px solid ${BORDER}` }} />
+        <FormControlLabel
+          label="Is specimen available for this case?"
+          control={
+            <Switch
+              checked={available.length > 0}
+              disabled={!canEditInherited}
+              onChange={(_, checked) => {
+                if (checked) updateSpecimenAvailability("specimen1", true);
+                else
+                  for (const { key } of available)
+                    updateSpecimenAvailability(key, false);
+              }}
+              sx={{
+                "& .MuiSwitch-switchBase.Mui-checked": { color: BLUE },
+                "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": {
+                  bgcolor: BLUE,
+                },
+              }}
+            />
+          }
+          sx={{
+            m: 0,
+            "& .MuiFormControlLabel-label": { color: NAVY, fontSize: "16px" },
           }}
-          slotProps={{
-            input: { readOnly: !canEditInherited },
-            htmlInput: { maxLength: 120 },
-          }}
-          sx={{ ...inputSx, mb: "20px", maxWidth: "320px", display: "block" }}
         />
-      )}
-      {!shared && available.length > 1 && (
-        <Alert severity="warning" sx={{ mb: 2 }}>
-          The saved specimen IDs differ. Review them separately.
-        </Alert>
-      )}
-      <Box sx={{ display: "grid", gap: "16px" }}>
-        {SPECIMENS.map(({ key, number }) => card(key, number))}
-      </Box>
-      <Button
-        type="button"
-        variant="outlined"
-        fullWidth
-        startIcon={<AddOutlinedIcon />}
-        disabled={
-          !canEditInherited || available.length === 0 || available.length === 2
-        }
-        onClick={() => {
-          const next = SPECIMENS.find(
-            ({ key }) => !inheritedData.specimens[key].available,
-          );
-          if (next) updateSpecimenAvailability(next.key, true);
-        }}
-        sx={{
-          mt: "16px",
-          minHeight: "36px",
-          borderColor: "#7FABDE",
-          borderRadius: "8px",
-          color: BLUE,
-          fontWeight: 700,
-          textTransform: "none",
-          "&.Mui-disabled": { borderColor: "#7FABDE", color: "#94A3B8" },
-        }}
-      >
-        Add Another Specimen
-      </Button>
-    </Paper>
+        <Typography
+          sx={{
+            color: NAVY,
+            fontSize: "12px",
+            mt: "18px",
+            mb: "18px",
+            lineHeight: 1.7,
+          }}
+        >
+          Record the collection and dispatch dates for each stool specimen. Two
+          specimen slots are available for this case.
+        </Typography>
+        {shared && first && (
+          <TextField
+            id={`inherited.specimens.${first}.specimenId`}
+            label="Specimen ID"
+            value={inheritedData.specimens[first].specimenId}
+            size="small"
+            required={idRequired}
+            error={Boolean(idError)}
+            helperText={idError}
+            onChange={(event) => {
+              for (const { key } of available)
+                updateInheritedSpecimenField(
+                  key,
+                  "specimenId",
+                  event.target.value,
+                );
+            }}
+            slotProps={{
+              input: { readOnly: !canEditInherited },
+              htmlInput: { maxLength: 120 },
+            }}
+            sx={{ ...inputSx, mb: "20px", maxWidth: "320px", display: "block" }}
+          />
+        )}
+        {!shared && available.length > 1 && (
+          <Alert severity="warning" sx={{ mb: 2 }}>
+            The saved specimen IDs differ. Review them separately.
+          </Alert>
+        )}
+        <Box sx={{ display: "grid", gap: "16px" }}>
+          {SPECIMENS.map(({ key, number }) => card(key, number))}
+        </Box>
+        <Button
+          type="button"
+          variant="outlined"
+          fullWidth
+          startIcon={<AddOutlinedIcon />}
+          disabled={
+            !canEditInherited ||
+            available.length === 0 ||
+            available.length === 2
+          }
+          onClick={() => {
+            const next = SPECIMENS.find(
+              ({ key }) => !inheritedData.specimens[key].available,
+            );
+            if (next) updateSpecimenAvailability(next.key, true);
+          }}
+          sx={{
+            mt: "16px",
+            minHeight: "36px",
+            borderColor: "#7FABDE",
+            borderRadius: "8px",
+            color: BLUE,
+            fontWeight: 700,
+            textTransform: "none",
+            "&.Mui-disabled": { borderColor: "#7FABDE", color: "#94A3B8" },
+          }}
+        >
+          Add Another Specimen
+        </Button>
+      </AccordionDetails>
+    </Accordion>
   );
 }
